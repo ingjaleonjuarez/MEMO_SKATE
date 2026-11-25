@@ -1,0 +1,673 @@
+<!doctype html>
+<html lang="es"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no"><title>MEMO SKATE · MSG-12 · Efectos de sonido</title>
+<style>
+:root{color-scheme:dark;--ice:#d8f4ff;--blue:#9accdf;--gold:#ffe094}
+*{box-sizing:border-box}html,body{width:100%;height:100%;margin:0;overflow:hidden;background:#071023;color:var(--ice);font-family:system-ui,-apple-system,"Segoe UI",sans-serif}button{font:inherit;cursor:pointer}#screen{width:100vw;height:100dvh;display:block;touch-action:none}
+#hud{position:fixed;inset:0 0 auto 0;z-index:3;pointer-events:none;display:grid;grid-template-columns:minmax(125px,1fr) minmax(190px,1.4fr) minmax(118px,1fr);gap:9px;padding:12px 15px}.tile{padding:9px 12px;border-radius:12px;border:1px solid #6796b155;background:#061c33e8;min-width:0;text-shadow:0 1px 5px #02101d}.label{font-size:10px;color:#9bc4da;font-weight:800;letter-spacing:.12em}.title{display:block;font-size:clamp(12px,1.7vw,18px);font-weight:850;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.formula{font-size:clamp(13px,1.85vw,20px);color:var(--gold);text-align:center;font-weight:800;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.right{text-align:right}.meter{margin-top:7px;height:6px;background:#173752;border-radius:5px;overflow:hidden}.meter>span{display:block;background:linear-gradient(90deg,#68e9ce,#ffdd88);height:100%;width:0}.right .title{font-variant-numeric:tabular-nums}
+#callout{position:fixed;bottom:17px;left:16px;z-index:2;max-width:min(55vw,540px);border-radius:12px;border:1px solid #547b986c;padding:9px 12px;background:#061c33dc;font-size:12px;line-height:1.35;color:#c1dbea;pointer-events:none}
+#jump{position:fixed;z-index:5;right:15px;bottom:15px;border:0;border-radius:17px;background:linear-gradient(145deg,#ffea9e,#e9ae46);color:#18334a;font-weight:950;font-size:17px;padding:13px 23px;min-width:130px;min-height:57px;box-shadow:0 5px 0 #936d36,0 10px 24px #0007;touch-action:manipulation;user-select:none}#jump:active{transform:translateY(3px);box-shadow:0 2px 0 #936d36}#pause{position:fixed;z-index:5;right:15px;top:95px;background:#0b2b45ef;border:1px solid #5c86a6;color:var(--ice);padding:8px 13px;border-radius:10px;font-weight:800}
+#modal{position:fixed;z-index:15;inset:0;display:flex;align-items:center;justify-content:center;padding:14px;background:radial-gradient(ellipse at 50% 34%,#113656e8,#020b19fa 75%)}#modal.hidden{display:none}.modalCard{width:min(670px,94vw);max-height:93dvh;overflow:auto;text-align:center;padding:clamp(18px,3vw,31px);background:linear-gradient(145deg,#163b58,#08192d);border:1px solid #8bc5db6b;border-radius:22px;box-shadow:0 18px 70px #000a}.over{font-size:11px;font-weight:800;letter-spacing:.18em;color:#9acde7}.modalCard h1{font-size:clamp(35px,5vw,58px);margin:9px 0;line-height:1}.modalCard h1 em{color:#ffe094;font-style:normal}.modalCard h2{font-size:clamp(25px,4vw,34px);margin:9px 0}.modalCard p{color:#d2e3ef;line-height:1.5;font-size:clamp(13px,1.5vw,17px)}.action{padding:13px 22px;min-height:48px;background:linear-gradient(140deg,#ffe49b,#edb34e);border:0;border-radius:12px;color:#102b41;font-weight:900;margin-top:8px}.small{font-size:12px!important;color:#a7cbdb!important}.pill{display:inline-block;margin:4px;padding:6px 10px;border:1px solid #55849e;border-radius:99px;color:#bfe3f3;font-size:12px}
+@media(max-height:440px) and (orientation:landscape){#hud{padding:7px 9px;gap:5px}.tile{padding:6px 8px}.title{font-size:12px}.formula{font-size:13px}.label{font-size:9px}#pause{top:62px;right:9px;padding:6px 9px}#callout{left:9px;bottom:9px;padding:6px 8px;font-size:10px;max-width:56vw}#jump{right:9px;bottom:9px;min-height:49px;min-width:105px;padding:8px 14px;font-size:15px}.modalCard{padding:14px 19px}.modalCard h1{font-size:34px}.modalCard h2{font-size:24px}.modalCard p{margin:8px 0;font-size:13px;line-height:1.35}.pill{padding:4px 7px}.action{min-height:42px;padding:9px 18px}}
+@media (max-width:550px) and (orientation:portrait){#hud{grid-template-columns:1fr 1fr}#mathTile{grid-row:2;grid-column:1/3}#pause{top:120px}#callout{bottom:84px;max-width:95vw}}
+
+/* MSG-04 · Ruta extendida, teclado para velocidad en escritorio y controles tactiles conservados. */
+#driveControls{position:fixed;left:15px;transform:none;bottom:15px;z-index:5;display:flex;gap:10px;align-items:center;justify-content:center}
+.speedBtn{min-width:115px;min-height:54px;border-radius:14px;font-weight:900;font-size:14px;padding:10px 14px;touch-action:none;user-select:none;color:#e3f7ff;border:1px solid #84bdd8;background:linear-gradient(145deg,#173b5c,#0b253c);box-shadow:0 5px 0 #061626}
+.speedBtn:active,.speedBtn.pressed{transform:translateY(3px);background:#285a7d;box-shadow:0 2px 0 #061626}
+#speedReadout{position:fixed;z-index:3;left:16px;top:92px;pointer-events:none;padding:7px 11px;border-radius:11px;border:1px solid #7396a555;background:#061c33e8;font-size:12px;color:#c9e4f3}
+#speedReadout b{color:#ffe094;font-variant-numeric:tabular-nums}#timeBadge{color:#f6d484;font-weight:750}.keyboardHint{font-size:11px;color:#b2d2e9}.modeActions{display:flex;justify-content:center;gap:11px;flex-wrap:wrap}.actionTimed{background:linear-gradient(140deg,#a4edff,#5bc2e3)}.actionRandom{background:#ffffff;color:#000000;border:2px solid #ffffff}
+@media (hover:hover) and (pointer:fine){#driveControls{display:none}}
+@media(max-height:440px) and (orientation:landscape){#driveControls{bottom:9px;gap:7px}.speedBtn{min-width:94px;min-height:47px;padding:7px 10px;font-size:12px}#speedReadout{top:61px;left:9px;padding:5px 8px;font-size:10px}}
+@media(max-width:690px) and (orientation:landscape){.keyboardHint{display:none}.modeActions .action{min-height:40px;margin-top:3px;padding:8px 11px;font-size:12px}#driveControls{left:9px}.speedBtn{min-width:82px}.speedBtn{padding:6px 8px}}
+@media(max-width:550px) and (orientation:portrait){#driveControls{bottom:12px;left:12px}.speedBtn{min-width:105px}#speedReadout{top:154px}}
+/* MSG-07: paneles monocromáticos para acompañar el circuito */
+#hud .tile,#callout,#speedReadout,#pause,.speedBtn{background:rgba(0,0,0,.92);border-color:#666;color:#fff}
+.meter{background:#333}.meter>span{background:#fff}.formula{color:#fff!important}
+#modal{background:rgba(0,0,0,.93)}.modalCard{background:#080808;border-color:#888}
+.action,.actionTimed,#jump{background:#fff;color:#000;box-shadow:0 5px 0 #777}
+.modalCard h1 em,.over,.pill,#timeBadge,#speedReadout b{color:#fff}
+
+/* MSG-09a: velocidad abajo a la izquierda, sin superposición con la ayuda. */
+@media (hover:none) and (pointer:coarse){#callout{bottom:88px;max-width:min(70vw,550px)}}
+@media (hover:none) and (pointer:coarse) and (max-width:550px) and (orientation:portrait){#callout{bottom:90px;max-width:94vw}}
+
+/* MSG-09b: controles responsivos y seguros durante rotación. Solo CSS. */
+#driveControls{
+  left:max(9px,env(safe-area-inset-left));
+  bottom:max(9px,env(safe-area-inset-bottom));
+  transform:none;
+  display:flex;
+  flex-direction:row;
+  flex-wrap:nowrap;
+  justify-content:flex-start;
+  align-items:flex-end;
+  gap:clamp(5px,1.5vw,10px);
+  max-width:calc(100vw - 160px);
+}
+.speedBtn{
+  box-sizing:border-box;
+  flex:0 0 auto;
+  width:clamp(80px,12.5vw,115px);
+  min-width:0;
+  min-height:clamp(43px,11vh,54px);
+  padding:8px 7px;
+  font-size:clamp(10px,1.6vw,14px);
+  line-height:1.1;
+  white-space:nowrap;
+  text-align:center;
+  touch-action:none;
+}
+#jump{
+  right:max(9px,env(safe-area-inset-right));
+  bottom:max(9px,env(safe-area-inset-bottom));
+}
+@media (hover:none) and (pointer:coarse){
+  #callout{left:max(9px,env(safe-area-inset-left));bottom:calc(70px + env(safe-area-inset-bottom));max-width:min(62vw,440px)}
+}
+@media (orientation:portrait){
+  #driveControls{
+    flex-direction:column;
+    align-items:stretch;
+    left:max(8px,env(safe-area-inset-left));
+    bottom:max(8px,env(safe-area-inset-bottom));
+    width:min(118px,31vw);
+    max-width:none;
+    gap:7px;
+  }
+  .speedBtn{
+    width:100%;min-width:0;min-height:48px;
+    padding:8px 4px;font-size:clamp(10px,3vw,13px);
+  }
+  #jump{min-width:112px;min-height:52px;padding:10px 12px;font-size:15px}
+  #callout{left:8px;bottom:calc(128px + env(safe-area-inset-bottom));max-width:calc(100vw - 16px);font-size:11px}
+  #speedReadout{top:154px;left:8px;max-width:calc(100vw - 16px);font-size:11px;white-space:normal}
+}
+@media (orientation:landscape) and (max-height:480px){
+  #driveControls{
+    left:max(8px,env(safe-area-inset-left));
+    bottom:max(8px,env(safe-area-inset-bottom));
+    flex-direction:row;
+    max-width:calc(100vw - 155px);
+    gap:6px;
+  }
+  .speedBtn{width:clamp(78px,12vw,96px);min-height:43px;padding:6px 5px;font-size:11px}
+  #jump{right:max(8px,env(safe-area-inset-right));bottom:max(8px,env(safe-area-inset-bottom));min-width:106px;min-height:45px;padding:7px 12px}
+  #callout{left:max(8px,env(safe-area-inset-left));bottom:calc(62px + env(safe-area-inset-bottom));max-width:min(60vw,430px);font-size:10px}
+}
+@media (orientation:landscape) and (max-height:340px){
+  #callout{display:none}
+  .speedBtn{min-height:38px}
+  #jump{min-height:40px}
+}
+
+/* MSG-09c: bienvenida compacta, sin afectar pantallas de resultados. */
+#modal .modalCard:has(.introTagline){padding:clamp(13px,2.7vw,26px)}
+#modal .modalCard:has(.introTagline) h1{margin:5px 0 7px}
+.introTagline{margin:6px 0 12px!important;font-size:clamp(13px,1.7vw,17px)!important;line-height:1.35!important}
+.introControls{margin:11px 0 0!important;font-size:clamp(10px,1.3vw,12px)!important;line-height:1.4!important}
+#modal .modalCard:has(.introTagline) .modeActions{gap:8px}
+#modal .modalCard:has(.introTagline) .action{margin-top:0;min-height:44px;padding:10px 13px;font-size:clamp(11px,1.5vw,14px)}
+@media (orientation:landscape) and (max-height:440px){
+#modal .modalCard:has(.introTagline){padding:12px 16px}
+#modal .modalCard:has(.introTagline) h1{font-size:clamp(26px,5vw,34px);margin:3px 0}
+#modal .modalCard:has(.introTagline) .over{font-size:9px}
+.introTagline{margin:4px 0 9px!important;font-size:12px!important}
+#modal .modalCard:has(.introTagline) .modeActions{gap:6px}
+#modal .modalCard:has(.introTagline) .action{padding:8px 10px;min-height:39px;font-size:11px}
+.introControls{margin:8px 0 0!important;font-size:10px!important}
+}
+
+#promoSplash{
+position:fixed;inset:0;display:flex;justify-content:center;align-items:center;
+background:radial-gradient(circle at 50% 20%,rgba(19,72,117,.42),rgba(2,8,21,.97) 68%);
+z-index:10001;padding:14px;box-sizing:border-box;
+}
+.promoSplashCard{
+width:min(92vw,760px);max-width:760px;max-height:min(94dvh,680px);overflow:auto;
+box-sizing:border-box;padding:clamp(18px,2.4vw,28px);border-radius:22px;
+background:linear-gradient(155deg,rgba(14,37,64,.98),rgba(4,13,29,.98));
+border:1px solid rgba(125,200,230,.42);box-shadow:0 24px 72px rgba(0,0,0,.52),0 0 40px rgba(64,150,208,.14);
+text-align:left;
+}
+.promoSplashTop{text-transform:uppercase;letter-spacing:.18em;font-size:12px;color:#8fc9e8;margin-bottom:6px}
+.promoSplashTitle{margin:0;font-size:clamp(34px,6vw,58px);line-height:.95;color:#ffffff}
+.promoSplashTitle em{font-style:normal;color:#ffd87c}
+.promoSplashSub{margin:10px 0 16px;color:#d8eefb;font-size:clamp(15px,2.2vw,20px)}
+.promoSplashGrid{display:grid;grid-template-columns:1.15fr .95fr;gap:16px;align-items:stretch}
+.promoSplashPanel,.promoSplashInfo{border:1px solid rgba(108,163,206,.28);border-radius:16px;background:rgba(8,23,42,.58);padding:15px}
+.promoSplashPanel h3,.promoSplashInfo h3{margin:0 0 10px;font-size:15px;letter-spacing:.08em;color:#ffd87c}
+.promoSplashPanel p,.promoSplashInfo p,.promoSplashInfo li{margin:0 0 8px;color:#dcecf8;line-height:1.45}
+.promoSplashInfo ul{margin:0;padding-left:18px}
+.promoSplashHighlight{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin-top:12px}
+.promoSplashChip{border:1px solid rgba(144,199,234,.26);border-radius:12px;background:rgba(12,35,62,.72);padding:10px 8px;text-align:center}
+.promoSplashChip b{display:block;color:#ffffff;font-size:18px}
+.promoSplashChip span{display:block;color:#aad6f3;font-size:11px;letter-spacing:.05em}
+.promoSplashActions{display:flex;flex-wrap:wrap;gap:10px;margin-top:18px}
+.promoSplashStart{background:linear-gradient(135deg,#ffe08c,#f0b949);color:#162132;border:none;font-weight:700;border-radius:12px}
+.promoSplashSecondary{background:rgba(28,74,119,.42);color:#e3f6ff;border:1px solid rgba(141,198,233,.38);border-radius:12px}
+.promoSplashCredit{margin-top:14px;color:#8db8d3;font-size:12px}
+
+/* MSG-10a · Adaptación responsive del panel promocional a MEMO SKATE */
+#promoSplash{font-family:system-ui,-apple-system,"Segoe UI",Arial,sans-serif;color:#fff;}
+#promoSplash .promoSplashCardBrief{text-align:center; width:min(92vw,720px);}
+#promoSplash .promoSplashTop{text-align:center;}
+#promoSplash .promoSplashStatement{margin:12px auto 0;max-width:600px;color:#dcecf8;font-size:clamp(14px,1.75vw,17px);line-height:1.48;}
+#promoSplash .promoSplashStatement strong{color:#fff;}
+#promoSplash .promoSplashActions{justify-content:center;}
+#promoSplash .promoSplashStart{padding:12px 25px;min-height:46px;font:inherit;font-weight:750;cursor:pointer;}
+#promoSplash .promoSplashCardBrief{overflow-y:auto;overscroll-behavior:contain;}
+@media(max-height:440px) and (orientation:landscape){
+ #promoSplash{padding:6px;}
+ #promoSplash .promoSplashCardBrief{max-height:96dvh;padding:12px 18px;}
+ #promoSplash .promoSplashTop{font-size:10px;margin-bottom:4px;}
+ #promoSplash .promoSplashTitle{font-size:clamp(28px,4.8vw,41px);}
+ #promoSplash .promoSplashSub{font-size:13px;margin:6px 0 8px;}
+ #promoSplash .promoSplashStatement{font-size:12px;line-height:1.3;margin:6px auto 0;}
+ #promoSplash .promoSplashActions{margin-top:10px;}
+ #promoSplash .promoSplashStart{min-height:37px;padding:7px 18px;font-size:13px;}
+}
+
+
+/* MSG-10d: escenario despejado y juego exclusivamente en vertical. */
+#callout{display:none!important}
+#hud{grid-template-columns:minmax(100px,1fr) minmax(150px,1.35fr) minmax(90px,.65fr);gap:6px;padding:8px 10px}
+#hud .tile{padding:6px 9px;border:1px solid #555;background:#000c;border-radius:9px}
+#hud .label{display:none}
+#hud .meter{height:3px;margin-top:4px}
+#speedReadout{left:max(9px,env(safe-area-inset-left));top:63px;padding:5px 8px;font-size:11px;background:#000b}
+#speedReadout .keyboardHint{display:none!important}
+#pause{top:62px;right:max(9px,env(safe-area-inset-right));padding:6px 10px}
+#orientationLock{display:none;position:fixed;inset:0;background:#000;z-index:20000;align-items:center;justify-content:center;text-align:center;padding:24px;color:#fff}
+#orientationLock .rotateCard{max-width:340px;border:1px solid #aaa;border-radius:18px;padding:24px 20px;background:#080808}
+#orientationLock .rotateIcon{font-size:50px;line-height:1.2;margin-bottom:10px}
+#orientationLock strong{display:block;font-size:23px;margin-bottom:9px}
+#orientationLock p{font-size:15px;line-height:1.45;margin:0;color:#ddd}
+@media (orientation:landscape) and (pointer:coarse){#orientationLock{display:flex}}
+@media (orientation:landscape) and (max-height:480px){
+ #hud{padding:5px 7px;gap:4px}
+ #hud .tile{padding:4px 7px}
+ #hud .title{font-size:11px}
+ #hud .formula{font-size:12px}
+ #speedReadout{top:48px;left:7px;padding:3px 6px;font-size:10px}
+ #pause{top:47px;right:7px;padding:5px 8px;font-size:11px}
+ #driveControls{left:max(7px,env(safe-area-inset-left));bottom:max(7px,env(safe-area-inset-bottom))}
+ #jump{right:max(7px,env(safe-area-inset-right));bottom:max(7px,env(safe-area-inset-bottom))}
+}
+
+/* MSG-10d: botones proporcionados para vista vertical; aviso en horizontal. */
+@media (orientation:portrait) and (pointer:coarse){
+  #hud{grid-template-columns:minmax(0,1fr) minmax(0,1.1fr) minmax(0,.56fr);gap:4px;padding:6px 5px}
+  #hud .tile{padding:6px 5px;min-width:0}
+  #hud .title{font-size:clamp(10px,3vw,13px)}
+  #hud .formula{font-size:clamp(10px,3.2vw,14px);overflow-wrap:anywhere}
+  #mathTile{grid-row:auto;grid-column:auto}
+  #speedReadout{top:52px;left:max(7px,env(safe-area-inset-left));font-size:10px}
+  #pause{top:52px;right:max(7px,env(safe-area-inset-right))}
+  #driveControls{left:max(8px,env(safe-area-inset-left));bottom:max(8px,env(safe-area-inset-bottom));width:min(116px,32vw);flex-direction:column;gap:8px}
+  .speedBtn{width:100%;min-height:51px;font-size:12px}
+  #jump{right:max(8px,env(safe-area-inset-right));bottom:max(8px,env(safe-area-inset-bottom));min-width:116px;min-height:54px}
+}
+/* MSG-11 · Estados de daño compactos, sin añadir paneles sobre la pista. */
+#damageStatus{display:inline-block;font-weight:800;letter-spacing:.01em;color:#fff;margin-left:3px}
+@media(max-width:550px) and (orientation:portrait){#damageStatus{display:block;margin-top:2px;font-size:10px}#speedReadout{max-width:calc(100vw - 16px);line-height:1.4}}
+
+/* MSG-12 — audio: botón independiente bajo PAUSA, sin cubrir flechas o SALTAR. */
+#skateSound{position:fixed;z-index:6;right:max(9px,env(safe-area-inset-right));top:105px;
+ border:1px solid #777;background:#090909;color:#fff;border-radius:9px;min-height:32px;
+ padding:6px 9px;font:800 11px system-ui,sans-serif;cursor:pointer;white-space:nowrap;touch-action:manipulation}
+#skateSound:focus-visible{outline:2px solid #fff;outline-offset:2px}
+@media (orientation:portrait) and (pointer:coarse){
+ #skateSound{top:102px;right:max(7px,env(safe-area-inset-right));font-size:10px;padding:5px 7px;min-height:30px}
+}
+@media (orientation:landscape) and (max-height:480px){
+ #skateSound{top:86px;right:max(7px,env(safe-area-inset-right));font-size:10px;padding:4px 6px;min-height:27px}
+}
+
+/* MSG-12b · Música en botón separado, apilado bajo los efectos. */
+#skateMusic{position:fixed;z-index:6;right:max(9px,env(safe-area-inset-right));top:145px;border:1px solid #777;background:#090909;color:#fff;border-radius:9px;min-height:32px;padding:6px 9px;font:800 11px system-ui,sans-serif;cursor:pointer;white-space:nowrap;touch-action:manipulation}
+#skateMusic:focus-visible{outline:2px solid #fff;outline-offset:2px}
+@media (orientation:portrait) and (pointer:coarse){#skateMusic{top:140px;right:max(7px,env(safe-area-inset-right));font-size:10px;padding:5px 7px;min-height:30px}}
+@media (orientation:landscape) and (max-height:480px){#skateMusic{top:119px;right:max(7px,env(safe-area-inset-right));font-size:10px;padding:4px 6px;min-height:27px}}
+</style></head><body>
+<div id="promoSplash">
+<div class="promoSplashCard promoSplashCardBrief">
+<div class="promoSplashTop">PREFECO «Sor Juana Inés de la Cruz»</div>
+<h1 class="promoSplashTitle">MEMO <em>SKATE</em></h1>
+<p class="promoSplashSub">Matemáticas, tecnología e interacción en una misma experiencia.</p>
+<p class="promoSplashStatement">En <strong>PREFECO “Sor Juana Inés de la Cruz”</strong> también aprendemos matemáticas con el apoyo de simuladores y recursos interactivos.</p>
+<div class="promoSplashActions">
+<button class="flightBtn promoSplashStart" id="promoSplashStart" type="button">ENTRAR AL DEMO</button>
+</div>
+</div>
+</div>
+<div id="orientationLock" role="status" aria-live="polite"><div class="rotateCard"><div class="rotateIcon" aria-hidden="true">⤾</div><strong>Gira tu celular</strong><p>MEMO SKATE se juega en vertical. Coloca tu celular en esa posición para continuar.</p></div></div>
+<canvas id="screen" aria-label="Patinador dibujado con líneas sobre una ruta continua de funciones matemáticas"></canvas>
+<header id="hud"><div class="tile"><span class="label">TRAMO ACTUAL</span><span class="title" id="name">01 · Constante</span></div><div id="mathTile" class="tile formula"><span id="eq">f(x) = 1</span></div><div class="tile right"><span class="label">RUTA CONTINUA</span><span class="title" id="counter">1 / 20</span><div class="meter"><span id="progress"></span></div></div></header>
+<div id="callout">La gráfica es el camino. Controla tu velocidad para anticipar los obstáculos.</div>
+<div id="speedReadout">VELOCIDAD <b id="speedValue">1.0×</b><span class="keyboardHint"> · ← FRENAR | ACELERAR →</span><span id="timeBadge"> · MODO LIBRE</span><span id="damageStatus" aria-live="polite"> · CASCO ✓ · RUEDAS ✓</span></div><div id="driveControls" aria-label="Control de velocidad"><button type="button" class="speedBtn" id="brake">− FRENAR</button><button type="button" class="speedBtn" id="accelerate">+ ACELERAR</button></div><button id="pause" type="button">Ⅱ PAUSA</button><button id="skateSound" type="button" aria-pressed="true" aria-label="Silenciar efectos de MEMO SKATE">🔊 SONIDO</button><button id="skateMusic" type="button" aria-pressed="true" aria-label="Silenciar música de fondo">♫ MÚSICA</button><button id="jump" type="button">↑ SALTAR</button>
+<div id="modal"><div class="modalCard"><span class="over">MEMO STUDIO · MSG-09c</span><h1>MEMO <em>SKATE</em></h1><p class="introTagline">20 funciones. Una pista. ¡Supera los obstáculos!</p><div class="modeActions"><button class="action" id="go" type="button">EXPLORACIÓN LIBRE</button><button class="action actionTimed" id="timedGo" type="button">CONTRARRELOJ · 315 s</button><button class="action actionRandom" id="randomGo" type="button">CIRCUITO ALEATORIO</button></div><p class="small introControls">← Frenar · → Acelerar · ESPACIO / ↑ Saltar · P Pausar<br>En celular, usa los botones de pantalla.</p></div></div>
+<script>
+(()=>{'use strict';
+const $=id=>document.getElementById(id),cv=$('screen'),ctx=cv.getContext('2d');
+
+// MSG-12 — Efectos de sonido generados localmente (sin dependencias externas).
+let soundOn=true, soundContext=null, lastRollSound=-10, lastBrakeSound=-10;
+function audioContext(){
+ if(!soundOn)return null;
+ try{
+   if(!soundContext) soundContext=new (window.AudioContext||window.webkitAudioContext)();
+   if(soundContext.state==='suspended')soundContext.resume().catch(()=>{});
+   return soundContext;
+ }catch(_){return null;}
+}
+function tone(a,b,d=.12,gain=.03,type='sine',delay=0){
+ const ac=audioContext();if(!ac)return;
+ try{
+  const start=ac.currentTime+delay,osc=ac.createOscillator(),amp=ac.createGain();
+  osc.type=type;osc.frequency.setValueAtTime(Math.max(30,a),start);
+  osc.frequency.exponentialRampToValueAtTime(Math.max(30,b),start+d);
+  amp.gain.setValueAtTime(.0001,start);
+  amp.gain.exponentialRampToValueAtTime(Math.max(.0002,gain),start+.013);
+  amp.gain.exponentialRampToValueAtTime(.0001,start+d);
+  osc.connect(amp);amp.connect(ac.destination);osc.start(start);osc.stop(start+d+.025);
+ }catch(_){}
+}
+function skateSound(ev){
+ if(!soundOn)return;
+ if(ev==='start'){
+  [330,440,554].forEach((f,i)=>tone(f,f*1.02,.17,.022,'triangle',i*.11));
+ }else if(ev==='jump'){
+  tone(320,670,.2,.03,'triangle');tone(530,850,.13,.014,'sine',.04);
+ }else if(ev==='roll'){
+  const t=performance.now();if(t-lastRollSound<430)return;
+  lastRollSound=t;tone(92,115,.09,.007,'sawtooth');
+ }else if(ev==='brake'){
+  const t=performance.now();if(t-lastBrakeSound<500)return;
+  lastBrakeSound=t;tone(360,190,.13,.012,'sawtooth');
+ }else if(ev==='helmet'){
+  tone(540,220,.25,.033,'triangle');tone(235,130,.2,.012,'sawtooth',.09);
+ }else if(ev==='wheel'){
+  tone(400,125,.33,.038,'sawtooth');tone(170,100,.22,.023,'triangle',.1);
+ }else if(ev==='fall'){
+  tone(460,100,.47,.045,'sawtooth');
+  tone(260,65,.55,.027,'triangle',.12);
+ }else if(ev==='lose'){
+  [320,260,196].forEach((f,i)=>tone(f,f*.9,.2,.023,'sine',i*.14));
+ }else if(ev==='win'){
+  [392,523,659,784,1047].forEach((f,i)=>tone(f,f*1.01,.21,.026,'triangle',i*.14));
+ }else if(ev==='pause'){tone(410,360,.09,.015,'sine');}
+ else if(ev==='resume'){tone(360,480,.1,.015,'sine');}
+}
+function updateSoundButton(){
+ const b=document.getElementById('skateSound');
+ b.textContent=soundOn?'🔊 SONIDO':'🔇 SILENCIO';
+ b.setAttribute('aria-pressed',String(soundOn));
+ b.setAttribute('aria-label',soundOn?'Silenciar efectos de MEMO SKATE':'Activar efectos de MEMO SKATE');
+}
+document.getElementById('skateSound').addEventListener('click',()=>{
+ soundOn=!soundOn;updateSoundButton();
+ if(soundOn)skateSound('resume');
+});
+updateSoundButton();
+
+// MSG-12b — Banda sonora ORIGINAL sintetizada en tiempo real.
+// Volumen bajo, pentatónica propia en bucle, sin audio descargado.
+let musicOn=true, musicStep=0, musicNext=0, musicMaster=null;
+const MUSIC_NOTES=[330,392,440,494,587,494,440,392,330,392,494,587,659,587,494,392];
+const MUSIC_BASS=[110,130.81,146.83,130.81];
+function musicAudio(){
+ try{
+  if(!soundContext)soundContext=new (window.AudioContext||window.webkitAudioContext)();
+  if(soundContext.state==='suspended')soundContext.resume().catch(()=>{});
+  if(!musicMaster){musicMaster=soundContext.createGain();musicMaster.gain.value=.42;musicMaster.connect(soundContext.destination);}
+  return soundContext;
+ }catch(_){return null;}
+}
+function musicVoice(freq,when,dur,level,type='triangle'){
+ const ac=musicAudio();if(!ac)return;
+ try{
+  const osc=ac.createOscillator(),env=ac.createGain();
+  osc.type=type;osc.frequency.setValueAtTime(freq,when);
+  env.gain.setValueAtTime(.0001,when);
+  env.gain.linearRampToValueAtTime(level,when+.022);
+  env.gain.exponentialRampToValueAtTime(.0001,when+dur);
+  osc.connect(env);env.connect(musicMaster);
+  osc.start(when);osc.stop(when+dur+.02);
+ }catch(_){}
+}
+function updateMusic(){
+ const b=document.getElementById('skateMusic');
+ b.textContent=musicOn?'♫ MÚSICA':'♫ SIN MÚSICA';
+ b.setAttribute('aria-pressed',String(musicOn));
+ b.setAttribute('aria-label',musicOn?'Silenciar música de fondo':'Activar música de fondo');
+}
+function musicTick(){
+ const playing=musicOn&&mode==='play'&&!paused&&!crash&&!document.hidden&&
+   !matchMedia('(orientation: landscape) and (pointer: coarse)').matches;
+ if(!playing){musicNext=0;return;}
+ const ac=musicAudio();if(!ac||ac.state!=='running')return;
+ if(!musicNext||musicNext<ac.currentTime-.10)musicNext=ac.currentTime+.045;
+ const stepDur=.25;
+ let count=0;
+ while(musicNext<ac.currentTime+.11&&count++<3){
+   const i=musicStep%16;
+   musicVoice(MUSIC_NOTES[i],musicNext,.205,.018,'triangle');
+   if(i%4===0)musicVoice(MUSIC_BASS[Math.floor(i/4)],musicNext,.78,.015,'sine');
+   if(i%8===0)musicVoice(MUSIC_NOTES[i]/2,musicNext,.48,.006,'sine');
+   musicNext+=stepDur;musicStep++;
+ }
+}
+document.getElementById('skateMusic').addEventListener('click',()=>{
+ musicOn=!musicOn;musicNext=0;updateMusic();
+ if(musicOn)musicAudio();
+});
+updateMusic();
+
+// Cada tramo utiliza coordenadas matemáticas locales [-4,4]. Los desplazamientos
+// verticales se calculan para unir extremos: ninguna unión introduce un salto artificial.
+const BASE_S=[
+ {name:'Función constante',eq:'f(x) = 1',c:'#ffffff',fn:x=>1,tip:'Su altura no cambia: pendiente cero.'},
+ {name:'Recta creciente',eq:'f(x) = 0.85x',c:'#ffffff',fn:x=>.85*x,tip:'Pendiente positiva: controla la velocidad en la subida.'},
+ {name:'Recta decreciente',eq:'f(x) = −0.85x',c:'#ffffff',fn:x=>-.85*x,tip:'Pendiente negativa: el descenso permite acelerar.'},
+ {name:'Valor absoluto',eq:'f(x) = 2|x|',c:'#ffffff',fn:x=>2*Math.abs(x),tip:'Una V con un mínimo en x = 0 y cambio brusco de pendiente.',haz:[{x:0,kind:'rock',label:'mínimo'}]},
+ {name:'Parábola hacia arriba',eq:'f(x) = 0.34x²',c:'#ffffff',fn:x=>.34*x*x,tip:'El vértice es un mínimo: salta la roca.',haz:[{x:0,kind:'rock',label:'mínimo'}]},
+ {name:'Parábola hacia abajo',eq:'f(x) = −0.34x²',c:'#ffffff',fn:x=>-.34*x*x,tip:'El vértice es un máximo: calcula el momento del salto.',haz:[{x:0,kind:'rock',label:'máximo'}]},
+ {name:'Polinomio de grado 3',eq:'f(x) = x(x−2)(x+2)/5.8',c:'#ffffff',fn:x=>x*(x-2)*(x+2)/5.8,roots:[-2,0,2],tip:'Tres raíces reales y dos extremos locales.',haz:[{x:-Math.sqrt(4/3),kind:'rock',label:'extremo'},{x:Math.sqrt(4/3),kind:'rock',label:'extremo'}]},
+ {name:'Polinomio de grado 4',eq:'f(x) = (x²−1)(x²−9)/8.5',c:'#ffffff',fn:x=>(x*x-1)*(x*x-9)/8.5,roots:[-3,-1,1,3],tip:'Cuatro raíces reales y tres extremos locales.',haz:[{x:-Math.sqrt(5),kind:'rock',label:'extremo'},{x:0,kind:'rock',label:'máximo'},{x:Math.sqrt(5),kind:'rock',label:'extremo'}]},
+ {name:'Raíz cuadrada',eq:'f(x) = 3√(x+4)',c:'#ffffff',fn:x=>3*Math.sqrt(x+4),tip:'Dominio local x ≥ −4: sube al inicio y después se aplana.'},
+ {name:'Raíz cúbica',eq:'f(x) = 3∛x',c:'#ffffff',fn:x=>3*Math.cbrt(x),tip:'Una curva en S con tangente vertical en el origen.'},
+ {name:'Función logística',eq:'f(x) = 5/(1+e^(−x))',c:'#ffffff',fn:x=>5/(1+Math.exp(-x)),tip:'Crecimiento en S que se aproxima a un límite superior.'},
+ {name:'Función seno',eq:'f(x) = 3.1 sen(x)',c:'#ffffff',fn:x=>3.1*Math.sin(x),tip:'Alterna crestas y valles periódicos.',haz:[{x:-Math.PI/2,kind:'rock',label:'mínimo'},{x:Math.PI/2,kind:'rock',label:'máximo'}]},
+ {name:'Función coseno',eq:'f(x) = 3.1 cos(x)',c:'#ffffff',fn:x=>3.1*Math.cos(x),tip:'Otra onda periódica: salta las rocas en sus extremos.',haz:[{x:0,kind:'rock',label:'máximo'}]},
+ {name:'Función tangente',eq:'f(x) = tan(x)',c:'#ffffff',fn:x=>Math.abs(Math.cos(x))<.00001||Math.abs(Math.abs(x)-Math.PI/2)<.38?null:Math.tan(x),tip:'Dos zonas próximas a asíntotas verticales: ¡salta los cortes!',gaps:[[-Math.PI/2-.38,-Math.PI/2+.38],[Math.PI/2-.38,Math.PI/2+.38]]},
+ {name:'Función exponencial',eq:'f(x) = 0.95(e^(0.34(x+4))−1)',c:'#ffffff',fn:x=>.95*(Math.exp(.34*(x+4))-1),tip:'La pendiente crece hacia la derecha.'},
+ {name:'Logaritmo natural',eq:'f(x) = 2.8 ln(x+4.25)',c:'#ffffff',fn:x=>2.8*Math.log(x+4.25),tip:'Dominio x > −4.25; el crecimiento se hace más lento.'},
+ {name:'Función racional',eq:'f(x) = 1/x',c:'#ffffff',fn:x=>Math.abs(x)<.52?null:1/x,tip:'Hay una asíntota vertical en x = 0: salta entre ramas sin conectarlas.',gaps:[[-.52,.52]]},
+ {name:'Función escalonada',eq:'f(x) = ⌊x⌋',c:'#ffffff',fn:x=>Math.floor(x),tip:'Saltos de altura entre plataformas; no existe una rampa entre escalones.',steps:true},
+ {name:'Función por partes',eq:'f(x) = −x−1 (x<0); x²−1 (x≥0)',c:'#ffffff',fn:x=>x<0?-x-1:x*x-1,tip:'Dos fórmulas distintas que se unen en x = 0.',haz:[{x:0,kind:'rock',label:'mínimo'}]},
+ {name:'Función discontinua',eq:'f(x) = x/3 (x<−0.6); 1−x/4 (x>0.9)',c:'#ffffff',fn:x=>x<-.6?x/3:x>.9?1-x/4:null,tip:'La ruta termina con un intervalo sin piso: salta el hueco.',gaps:[[-.6,.9]]}
+];
+// Tramos más largos en distancia de juego; se preserva x matemático en [-4,4].
+let S=BASE_S.slice();
+const SEG=56,END=BASE_S.length*SEG;
+const toLocal = z => (z%SEG)*8/SEG-4;
+const atWorld = (i,x) => i*SEG+(x+4)*SEG/8;
+// MSG-08: un orden único para cada circuito, sin repeticiones y sin mutar el catálogo.
+let offs=[];
+let ambientBySeg=[];
+let circuitId='';
+let lastRandomSignature='';
+function rebuildTrack(){
+ offs=[0];
+ for(let i=1;i<S.length;i++){
+  const previous=S[i-1].fn(3.999), entering=S[i].fn(-4);
+  if(previous===null||entering===null||!Number.isFinite(previous)||!Number.isFinite(entering))
+   throw new Error('Extremos del tramo no disponibles: '+i);
+  offs[i]=offs[i-1]+previous-entering;
+ }
+ ambientBySeg=S.map((seg,i)=>{
+  const list=[];
+  if(i<S.length-1){
+   list.push({x:-2.65+((i%3)*1.55),kind:'dog',label:'perrito',move:'run',amp:1.15+(i%2)*.45,freq:1.1+(i%4)*.13});
+   list.push({x:.9+((i%2)*1.15),kind:'bird',label:'ave',move:'fly',amp:1.35+(i%3)*.28,freq:1.2+(i%5)*.11});
+  }
+  // No situar animales en huecos, zonas no definidas ni demasiado cerca de una roca.
+  return list.filter(h=>{
+   const ground=seg.fn(h.x);
+   if(ground===null||!Number.isFinite(ground))return false;
+   if((seg.gaps||[]).some(g=>h.x-h.amp*8/SEG<g[1]+.15&&h.x+h.amp*8/SEG>g[0]-.15))return false;
+   if((seg.haz||[]).some(r=>Math.abs(r.x-h.x)<.48))return false;
+   return true;
+  });
+ });
+}
+function setOrderedCircuit(){S=BASE_S.slice();circuitId='';rebuildTrack();}
+function setRandomCircuit(){
+ let indices=[];let signature='';
+ // Fisher–Yates: cada una de las 20 funciones aparece exactamente una vez.
+ for(let attempt=0;attempt<12;attempt++){
+  indices=Array.from({length:BASE_S.length},(_,i)=>i);
+  for(let i=indices.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[indices[i],indices[j]]=[indices[j],indices[i]];}
+  signature=indices.join('-');
+  if(signature!==lastRandomSignature && signature!==BASE_S.map((_,i)=>i).join('-'))break;
+ }
+ lastRandomSignature=signature;
+ S=indices.map(i=>BASE_S[i]);
+ // Código visible solo para distinguir una partida de la siguiente (no es semilla).
+ circuitId=indices.map(i=>(i+1).toString(36)).join('').toUpperCase();
+ rebuildTrack();
+}
+rebuildTrack();
+let W=0,H=0,dpr=1,sy=24,pxu=24,cameraX=0,cameraY=0,stars=[],pos=.75,spd=6.2,mode='intro',paused=false,jumpAge=-1,jumpDur=.86,run=0,elapsed=0,last=performance.now(),wheels=0,obstaclesHit=0,gapFlight=false,crash=null;
+const beginning=.75,finish=END-.85;
+const CHALLENGE_TIME=315;
+let challengeMode="libre",timeLeft=CHALLENGE_TIME;
+// MSG-11: casco -> rueda -> caída final. Los dos primeros choques no reinician el tramo.
+let impactCount=0,impactGrace=0,hitEffect=null;
+function updateDamageStatus(){
+ const el=$('damageStatus');
+ el.textContent=' · '+(impactCount>=1?'SIN CASCO':'CASCO ✓')+' · '+(impactCount>=2?'SIN RUEDA':'RUEDAS ✓')+' · '+Math.max(0,3-impactCount)+'/3';
+}
+function registerCollision(reason){
+ if(mode!=='play'||crash||impactGrace>0)return false;
+ impactCount++;
+ skateSound(impactCount===1?'helmet':impactCount===2?'wheel':'fall');
+ if(impactCount>=3){fail(reason+' Agotaste tus tres oportunidades.');return true;}
+ // Protección temporal: un grupo de obstáculos no puede quitar casco, rueda y vida a la vez.
+ impactGrace=2.35;
+ hitEffect={age:0,duration:0.95,stage:impactCount};
+ updateDamageStatus();
+ return true;
+}
+
+const speedInput={brake:false,accelerate:false};
+let speedSetting=1.25; // multiplicador mantenido entre 0.65× y 2.5×, ajustable con botones.
+function resize(){W=innerWidth;H=innerHeight;dpr=Math.min(2,devicePixelRatio||1);cv.width=Math.round(W*dpr);cv.height=Math.round(H*dpr);cv.style.width=W+'px';cv.style.height=H+'px';ctx.setTransform(dpr,0,0,dpr,0,0);sy=Math.max(10.5,Math.min(17.5,(H-78)/17.5));pxu=Math.max(12,Math.min(19,W/50));stars=Array.from({length:90},(_,i)=>({x:((i*89.5+27)%100)/100*W,y:((i*127.1+49)%100)/100*H,a:.2+(i%6)*.095,r:i%9===0?1.5:.75}));}addEventListener('resize',resize);resize();
+function segAt(z){return Math.max(0,Math.min(S.length-1,Math.floor(Math.min(z,END-1e-7)/SEG)));}
+function local(z){return toLocal(z);}
+function plot(z){if(z<0||z>END)return null;let i=segAt(z),x=toLocal(z-i*SEG),y=S[i].fn(x);return y===null||!Number.isFinite(y)?null:y+offs[i];}
+function derivative(z){let h=.045,a=plot(z-h),b=plot(z+h);if(a===null||b===null||segAt(z-h)!==segAt(z+h))return 0;let slope=(b-a)/(2*h);return Math.abs(slope)>18?0:slope;}
+function camera(){let targetX=pos*pxu-W*.32,targetY=(plot(pos)??(plot(pos-.9)??0))*sy;cameraX+=(targetX-cameraX)*.14;cameraY+=(targetY-cameraY)*.11;}
+function TX(z){return z*pxu-cameraX;}function TY(y){return H*.56-(y*sy-cameraY);}
+function jumpY(){return gapFlight?Math.max(36,Math.sin(Math.PI*Math.min(1,jumpAge/jumpDur))*Math.min(90,H*.24)):jumpAge<0?0:Math.sin(Math.PI*Math.min(1,jumpAge/jumpDur))*Math.min(90,H*.24);}
+function jump(){if(mode==='play'&&!paused&&!crash&&jumpAge<0){jumpAge=0;skateSound('jump');}}
+function show(title,text,button,callback){mode='modal';paused=false;$('modal').classList.remove('hidden');$('modal').querySelector('.modalCard').innerHTML=`<span class="over">MEMO SKATE · RUTA CONTINUA</span><h2>${title}</h2><p>${text}</p><button type="button" class="action" id="go">${button}</button><p class="small">Las funciones ya recorridas se conservan como tramo de avance.</p>`;$('go').onclick=callback;}
+function startAt(z, fresh=false){skateSound('start');impactCount=0;impactGrace=0;hitEffect=null;updateDamageStatus();pos=z;run=0;spd=6.2;jumpAge=-1;gapFlight=false;crash=null;speedInput.brake=false;speedInput.accelerate=false;speedSetting=1.25; if(fresh){elapsed=0;timeLeft=CHALLENGE_TIME;}$("speedValue").textContent="1.25×";obstaclesHit=0;mode='play';paused=false;$('modal').classList.add('hidden');$('pause').textContent='Ⅱ PAUSA';cameraX=pos*pxu-W*.32;cameraY=(plot(pos)??0)*sy;last=performance.now();updateHUD();}
+// MSG-09e: la pantalla de derrota solo aparece al salir por debajo del área visible.
+function fail(reason){
+ if(mode!=='play'||crash)return;
+ if(impactCount<3)skateSound('fall');
+ const idx=segAt(pos);
+ const fallIntoGap=plot(pos)===null;
+ // Tomamos la posición actual en pantalla. El personaje debe salir por completo,
+ // incluso si el choque ocurre en una cresta alta o mientras está saltando.
+ const groundY=plot(pos)??(plot(pos-.1)??0);
+ const initialY=TY(groundY)-jumpY()-8;
+ const exitDistance=Math.max(190,H+165-initialY);
+ const gravity=1600; // píxeles/s²: caída acelerada que se adapta a la pantalla
+ crash={age:0,duration:Math.sqrt(2*exitDistance/gravity),gravity,reason,idx,fallIntoGap};
+ speedInput.brake=false;speedInput.accelerate=false;
+ for(const id of ['brake','accelerate']) $(id).classList.remove('pressed');
+}
+function finishCrash(){
+ if(!crash)return;
+ skateSound('lose');
+ const {reason,idx}=crash;
+ crash=null;
+ show('¡INTÉNTALO DE NUEVO!',reason+' Retomarás desde el inicio de «'+S[idx].name+'».'+(challengeMode==='tiempo'?' El cronómetro conserva el tiempo restante.':''),'REINTENTAR TRAMO',()=>startAt(idx*SEG+.75));
+}
+
+function win(){skateSound('win');show('¡RUTA COMPLETADA!', 'Superaste las 20 funciones en '+elapsed.toFixed(1)+' segundos.'+(challengeMode==='tiempo'?' ¡Contrarreloj superado!':challengeMode==='aleatorio'?' ¡Completaste el circuito aleatorio!':' Puedes intentar ahora el contrarreloj.'), 'VOLVER AL INICIO',()=>showIntro());}
+function updateHUD(){const i=segAt(pos),s=S[i];$('name').textContent=String(i+1).padStart(2,'0')+' · '+s.name;$('eq').textContent=s.eq;$('counter').textContent=(i+1)+' / '+S.length;$('progress').style.width=(Math.max(0,Math.min(1,pos/END))*100).toFixed(1)+'%';$('callout').textContent=(challengeMode==='aleatorio'?'CIRCUITO ALEATORIO · '+(i+1)+'/20 · ':'')+s.tip;}
+function showIntro(){impactCount=0;impactGrace=0;hitEffect=null;updateDamageStatus();mode='modal';paused=false;timeLeft=CHALLENGE_TIME;elapsed=0;$('modal').classList.remove('hidden');$('modal').querySelector('.modalCard').innerHTML=introMarkup;bindIntro();}
+function bindIntro(){
+ $('go').onclick=()=>{setOrderedCircuit();challengeMode='libre';startAt(beginning,true);};
+ $('timedGo').onclick=()=>{setOrderedCircuit();challengeMode='tiempo';startAt(beginning,true);};
+ $('randomGo').onclick=()=>{setRandomCircuit();challengeMode='aleatorio';startAt(beginning,true);};
+}
+const introMarkup=$('modal').querySelector('.modalCard').innerHTML;
+bindIntro();
+for(const [id,key] of [['brake','brake'],['accelerate','accelerate']]){
+ const btn=$(id);
+ btn.addEventListener('pointerdown',e=>{e.preventDefault();speedInput[key]=true;btn.classList.add('pressed');try{btn.setPointerCapture(e.pointerId)}catch(err){}});
+ const release=()=>{speedInput[key]=false;btn.classList.remove('pressed')};
+ btn.addEventListener('pointerup',release);btn.addEventListener('pointercancel',release);btn.addEventListener('lostpointercapture',release);
+}
+$('jump').addEventListener('pointerdown',e=>{e.preventDefault();jump();});$('jump').addEventListener('click',jump);$('pause').onclick=()=>{if(mode!=='play')return;paused=!paused;skateSound(paused?'pause':'resume');$('pause').textContent=paused?'▶ REANUDAR':'Ⅱ PAUSA';last=performance.now();};
+addEventListener('keydown',e=>{
+ if(e.code==='Space'||e.code==='ArrowUp'){e.preventDefault();if(mode==='play')jump();else if(mode==='modal'&&$('go'))$('go').click();}
+ if(e.code==='ArrowRight'||e.code==='KeyD'){e.preventDefault();speedInput.accelerate=true;}
+ if(e.code==='ArrowLeft'||e.code==='KeyA'){e.preventDefault();speedInput.brake=true;}
+ if(e.code==='KeyP'&&mode==='play')$('pause').click();
+ if(e.code==='Enter'&&mode==='modal'&&$('go'))$('go').click();
+});
+addEventListener('keyup',e=>{if(e.code==='ArrowRight'||e.code==='KeyD')speedInput.accelerate=false;if(e.code==='ArrowLeft'||e.code==='KeyA')speedInput.brake=false;});
+addEventListener('blur',()=>{speedInput.accelerate=false;speedInput.brake=false;});
+function hazardWorldZ(segIndex,h){
+ const base=atWorld(segIndex,h.x);
+ const amp=h.amp||0;
+ const freq=h.freq||1.2;
+ if(h.move==='fly') return base + Math.sin(elapsed*freq + segIndex*0.7)*amp;
+ if(h.move==='run') return base + Math.sin(elapsed*freq + segIndex*0.48)*amp;
+ return base;
+}
+function drawDog(x,y){
+ ctx.save();
+ ctx.translate(x,y);
+ ctx.strokeStyle='#ffffff'; ctx.fillStyle='#000000'; ctx.lineWidth=2;
+ ctx.beginPath(); ctx.roundRect(-17,-16,30,14,6); ctx.fill(); ctx.stroke();
+ ctx.beginPath(); ctx.arc(17,-12,8,0,Math.PI*2); ctx.fill(); ctx.stroke();
+ ctx.beginPath(); ctx.moveTo(21,-19); ctx.lineTo(25,-25); ctx.lineTo(18,-22); ctx.closePath(); ctx.fill(); ctx.stroke();
+ ctx.beginPath(); ctx.moveTo(14,-20); ctx.lineTo(11,-26); ctx.lineTo(7,-21); ctx.closePath(); ctx.fill(); ctx.stroke();
+ for(const lx of [-11,-2,8,16]){ctx.beginPath(); ctx.moveTo(lx,-4); ctx.lineTo(lx,8); ctx.stroke();}
+ ctx.beginPath(); ctx.moveTo(-17,-13); ctx.quadraticCurveTo(-25,-20,-24,-29); ctx.stroke();
+ ctx.fillStyle='#ffffff'; ctx.beginPath(); ctx.arc(20,-13,1.1,0,Math.PI*2); ctx.fill();
+ ctx.restore();
+}
+function drawBird(x,y,phase){
+ ctx.save();
+ ctx.translate(x,y);
+ ctx.strokeStyle='#ffffff'; ctx.lineWidth=3; ctx.lineCap='round';
+ const flap=Math.sin(phase)*5;
+ ctx.beginPath();
+ ctx.moveTo(-12,-2); ctx.quadraticCurveTo(-4,-13-flap,0,-2);
+ ctx.quadraticCurveTo(4,-13+flap,12,-2);
+ ctx.stroke();
+ ctx.beginPath(); ctx.moveTo(-3,0); ctx.lineTo(0,-5); ctx.lineTo(3,0); ctx.stroke();
+ ctx.restore();
+}
+function drawRock(x,y){
+ ctx.save();
+ ctx.translate(x,y);
+ ctx.fillStyle='#000000'; ctx.strokeStyle='#ffffff'; ctx.lineWidth=2;
+ ctx.beginPath();
+ ctx.moveTo(-15,0); ctx.lineTo(-10,-18); ctx.lineTo(0,-25); ctx.lineTo(12,-17); ctx.lineTo(15,0); ctx.closePath();
+ ctx.fill(); ctx.stroke();
+ ctx.restore();
+}
+function bg(){ctx.fillStyle='#000000';ctx.fillRect(0,0,W,H);for(const s of stars){ctx.globalAlpha=Math.min(.85,s.a+.08);ctx.fillStyle='#ffffff';ctx.beginPath();ctx.arc(s.x,s.y,s.r,0,Math.PI*2);ctx.fill();}ctx.globalAlpha=1;ctx.strokeStyle='rgba(255,255,255,.08)';ctx.lineWidth=1;let start=Math.floor(cameraX/(pxu*2))*2,end=start+Math.ceil(W/(pxu*2))*2+4;for(let k=start;k<end;k+=2){const x=TX(k);ctx.beginPath();ctx.moveTo(x,76);ctx.lineTo(x,H);ctx.stroke();}for(let k=-15;k<=15;k+=2){const y=TY(k);if(y<74||y>H)continue;ctx.beginPath();ctx.moveTo(0,y);ctx.lineTo(W,y);ctx.stroke();}}
+function track(){ctx.save();ctx.lineJoin='round';ctx.lineCap='round';let from=Math.max(0,(cameraX-50)/pxu),to=Math.min(END,(cameraX+W+50)/pxu);
+for(let i=segAt(from);i<=segAt(Math.min(to,END-1e-8));i++){
+ const left=Math.max(from,i*SEG),right=Math.min(to,(i+1)*SEG),s=S[i];
+ for(let layer=0;layer<3;layer++){
+  ctx.beginPath(); let active=false;
+  let previousY=null;for(let z=left;z<=right+.003;z+=.09){let zz=Math.min(z,right),y=plot(zz); if(y===null){active=false;previousY=null;continue;} let x=TX(zz),py=TY(y); if(!active||(s.steps&&previousY!==null&&Math.abs(y-previousY)>.5)){ctx.moveTo(x,py);active=true;} else ctx.lineTo(x,py);previousY=y;}
+  ctx.strokeStyle=layer===0?'rgba(255,255,255,.12)':layer===1?'rgba(255,255,255,.92)':'#ffffff';
+  ctx.lineWidth=[17,9,2][layer]; ctx.shadowColor='rgba(255,255,255,.18)'; ctx.shadowBlur=layer===1?8:0; ctx.stroke(); ctx.shadowBlur=0;
+ }
+ if(s.roots){ctx.fillStyle='#ffffff';ctx.font='bold 11px system-ui';ctx.textAlign='center';for(const r of s.roots){const z=atWorld(i,r),x=TX(z),y=TY(offs[i]);if(x<0||x>W)continue;ctx.beginPath();ctx.arc(x,y,4.5,0,Math.PI*2);ctx.fill();ctx.fillText('raíz',x,y-12);}}
+ if(s.haz){for(const hazard of s.haz){const z=hazardWorldZ(i,hazard),x=TX(z),ground=plot(z),y=TY(ground);if(x<-55||x>W+55)continue;drawRock(x,y-1);ctx.fillStyle='#ffffff';ctx.font='bold 10px system-ui';ctx.textAlign='center';ctx.fillText(hazard.label||hazard.kind,x,y-38);}}
+ const roamers=ambientBySeg[i]||[];
+ for(const hazard of roamers){const z=hazardWorldZ(i,hazard),x=TX(z),ground=plot(z);if(ground===null||x<-60||x>W+60)continue;const y=TY(ground);const ph=elapsed*(hazard.freq||1.2)+i; if(hazard.kind==='dog') drawDog(x,y-6+Math.sin(ph)*2); else if(hazard.kind==='bird') drawBird(x,y-26+Math.sin(ph*1.4)*6,ph);}
+ if(s.gaps){for(const g of s.gaps){const a=atWorld(i,g[0]),b=atWorld(i,g[1]),xa=TX(a),xb=TX(b);ctx.fillStyle='#ffffff';ctx.font='bold 14px system-ui';ctx.textAlign='center';ctx.fillText('¡SALTA!',(xa+xb)/2,Math.max(115,TY(plot(a-.01)??0)-65));}}
+}
+ctx.restore();}
+function skater(){const ground=plot(pos);let groundY=ground;
+if(groundY===null){const i=segAt(pos),g=(S[i].gaps||[]).find(g=>pos>=atWorld(i,g[0])&&pos<=atWorld(i,g[1]));if(g){const start=atWorld(i,g[0]),end=atWorld(i,g[1]);let left=plot(start-.01)??0,right=plot(end+.01)??left;groundY=left+(right-left)*Math.max(0,Math.min(1,(pos-start)/(end-start)));}else groundY=plot(pos-.1)??0;}
+const slope=derivative(pos),angle=Math.max(-.65,Math.min(.65,Math.atan2(-slope*sy,pxu)));let x=TX(pos),y=TY(groundY)-jumpY()-8;
+const fall=crash?Math.min(1,crash.age/crash.duration):0;
+if(crash){
+ // Tras el impacto, gravedad visual sostenida hasta abandonar la pantalla.
+ // No se detiene en la altura del suelo ni termina a mitad de la caída.
+ x+=Math.min(35,fall*35);
+ y+=.5*crash.gravity*crash.age*crash.age;
+}
+if(!crash&&S[segAt(pos)].steps){const u=local(pos),fract=Math.abs(u-Math.round(u));if(fract<.14)y-=10*(1-fract/.14);}wheels+=.08;
+ctx.save();
+if(!crash&&impactGrace>0&&Math.floor(impactGrace*9)%2===0)ctx.globalAlpha=.46;
+ctx.translate(x,y);ctx.rotate(angle+(crash?Math.PI*1.28*fall*fall:0));ctx.scale(.81,.81);ctx.lineCap='round';ctx.lineJoin='round';ctx.globalAlpha=.15;ctx.fillStyle='#ffffff';ctx.beginPath();ctx.ellipse(0,18+jumpY(),22,5,0,0,Math.PI*2);ctx.fill();ctx.globalAlpha=1;
+for(const wx of [-17,17]){if(wx===17&&impactCount>=2)continue;ctx.fillStyle='#000000';ctx.strokeStyle='#ffffff';ctx.lineWidth=2;ctx.beginPath();ctx.arc(wx,8,5,0,Math.PI*2);ctx.fill();ctx.stroke();ctx.strokeStyle='#ffffff';ctx.beginPath();ctx.moveTo(wx,8);ctx.lineTo(wx+3*Math.cos(wheels),8+3*Math.sin(wheels));ctx.stroke();}
+ctx.strokeStyle='#ffffff';ctx.lineWidth=5;ctx.beginPath();ctx.moveTo(-27,-2);ctx.quadraticCurveTo(0,2,27,-2);ctx.stroke();ctx.strokeStyle='#ffffff';ctx.lineWidth=4;ctx.beginPath();ctx.moveTo(-11,-4);ctx.lineTo(-5,-26);ctx.lineTo(1,-38);ctx.moveTo(13,-4);ctx.lineTo(7,-26);ctx.lineTo(1,-38);ctx.moveTo(1,-38);ctx.lineTo(1,-68);ctx.moveTo(1,-61);ctx.lineTo(-18,-49);ctx.moveTo(1,-61);ctx.lineTo(21,-50);ctx.stroke();ctx.fillStyle='#000000';ctx.beginPath();ctx.arc(1,-80,12,0,Math.PI*2);ctx.fill();ctx.strokeStyle='#ffffff';ctx.lineWidth=2;ctx.stroke();ctx.fillStyle='#ffffff';ctx.beginPath();ctx.arc(5,-82,1.7,0,Math.PI*2);ctx.fill();if(impactCount===0){ctx.fillStyle='#ffffff';ctx.beginPath();ctx.arc(2,-91,13,Math.PI,Math.PI*2);ctx.fill();}ctx.restore();
+if(hitEffect&&!crash){
+ const t=hitEffect.age,life=Math.max(0,1-t/hitEffect.duration);
+ const dx=18+t*68,drop=60*t*t;
+ ctx.save();ctx.strokeStyle='#ffffff';ctx.fillStyle='#ffffff';ctx.lineWidth=2.5;ctx.globalAlpha=life;
+ if(hitEffect.stage===1){
+  // Casco que se desprende y cae fuera del personaje.
+  ctx.beginPath();ctx.arc(x+dx,y-94+drop,11,Math.PI,Math.PI*2);ctx.stroke();
+  ctx.beginPath();ctx.moveTo(x+dx-11,y-94+drop);ctx.lineTo(x+dx+11,y-94+drop);ctx.stroke();
+ } else if(hitEffect.stage===2){
+  // Rueda desprendida de la patineta.
+  ctx.beginPath();ctx.arc(x+dx,y+8+drop,6,0,Math.PI*2);ctx.stroke();
+  ctx.beginPath();ctx.arc(x+dx,y+8+drop,2,0,Math.PI*2);ctx.fill();
+ }
+ ctx.restore();
+}
+if(crash){
+ ctx.save();ctx.globalAlpha=Math.max(0,1-fall*1.3);ctx.lineWidth=2.7;ctx.strokeStyle='#ffffff';
+ const cx=TX(pos),cy=TY(groundY)-37;
+ for(let j=0;j<8;j++){let a=j*Math.PI/4;let r=20+fall*38;
+ ctx.beginPath();ctx.moveTo(cx+Math.cos(a)*r,cy+Math.sin(a)*r);ctx.lineTo(cx+Math.cos(a)*(r+12),cy+Math.sin(a)*(r+12));ctx.stroke();}
+ ctx.restore();
+ ctx.save();ctx.fillStyle='#ffffff';ctx.textAlign='center';ctx.font='900 24px system-ui';
+ ctx.globalAlpha=Math.min(1,Math.max(0,(fall-.12)*4));ctx.fillText('¡UPS!',Math.min(W-75,Math.max(75,cx)),Math.max(110,cy-70));ctx.restore();
+}
+}
+function update(dt){if(mode!=='play'||paused||matchMedia('(orientation: landscape) and (pointer: coarse)').matches)return;
+ if(crash){crash.age+=dt;if(crash.age>=crash.duration)finishCrash();return;}
+ impactGrace=Math.max(0,impactGrace-dt);
+ if(hitEffect){hitEffect.age+=dt;if(hitEffect.age>=hitEffect.duration)hitEffect=null;}
+ if(speedInput.accelerate&&!speedInput.brake)speedSetting=Math.min(2.5,speedSetting+dt*.85);
+ else if(speedInput.brake&&!speedInput.accelerate)speedSetting=Math.max(.65,speedSetting-dt*.95);
+ $('speedValue').textContent=speedSetting.toFixed(2)+'×';$('timeBadge').textContent=challengeMode==='tiempo'?' · ⏱ '+Math.max(0,timeLeft).toFixed(1)+' s':challengeMode==='aleatorio'?' · CIRCUITO ALEATORIO':' · MODO LIBRE';
+ if(speedInput.accelerate)skateSound('roll');
+ if(speedInput.brake)skateSound('brake');
+ const old=pos;
+ let slope=derivative(pos);
+ const base=Math.max(4.8,Math.min(9.4,6.45-.52*slope));
+ const target=base*speedSetting;
+ spd+=(target-spd)*Math.min(1,dt*5.2);
+ pos+=spd*dt;elapsed+=dt;if(challengeMode==='tiempo'){timeLeft=Math.max(0,CHALLENGE_TIME-elapsed);if(timeLeft<=0){show('¡TIEMPO AGOTADO!','Se terminó el tiempo del contrarreloj. Puedes volver a intentarlo o practicar en modo libre.','ELEGIR MODO',()=>showIntro());return;}}
+// Durante un hueco, conservar el salto hasta alcanzar la siguiente rama; no dibujar una rampa ficticia.
+let i=segAt(pos),s=S[i],inGap=plot(pos)===null;
+if(inGap){if(!gapFlight&&jumpAge<0){fail('Caíste en un tramo sin dominio: salta antes del hueco.');return;}gapFlight=true;}
+else if(gapFlight){gapFlight=false;jumpAge=-1;}
+if(jumpAge>=0){jumpAge+=dt;if(jumpAge>=jumpDur){if(gapFlight)jumpAge=jumpDur*.5;else jumpAge=-1;}}
+// Colisiones con rocas en máximos/mínimos y con aves/perritos durante el recorrido.
+for(let j=Math.max(0,segAt(old)-1);j<=Math.min(S.length-1,i+1);j++){
+ for(const hazard of S[j].haz||[]){
+   let z=hazardWorldZ(j,hazard);
+   if(Math.abs(pos-z)<0.62 && jumpY()<32){
+     registerCollision('Golpeaste una roca ubicada en un punto notable de la gráfica.');
+     return;
+   }
+ }
+ for(const hazard of ambientBySeg[j]||[]){
+   let z=hazardWorldZ(j,hazard), reach=hazard.kind==='bird'?0.72:0.64, needJump=hazard.kind==='bird'?38:32;if(plot(z)===null)continue;
+   if(Math.abs(pos-z)<reach && jumpY()<needJump){
+     const name=hazard.kind==='bird'?'un ave':'un perrito';
+     registerCollision('Chocaste con '+name+' durante el recorrido.');
+     return;
+   }
+ }
+}
+if(pos>=finish){pos=finish;win();return;}updateHUD();}
+function loop(now){let dt=Math.min(.045,Math.max(0,(now-last)/1000));last=now;update(dt);musicTick();if(!crash)camera();bg();track();skater();if(paused&&mode==='play'){ctx.fillStyle='#001126b5';ctx.fillRect(0,0,W,H);ctx.fillStyle='#fff';ctx.font='bold 30px system-ui';ctx.textAlign='center';ctx.fillText('EN PAUSA',W*.5,H*.5);}requestAnimationFrame(loop);}updateHUD();camera();requestAnimationFrame(loop);
+})();
+</script><script>
+/* MSG-10a: acceso promocional al selector de modos, sin alterar el motor */
+document.getElementById("promoSplashStart").addEventListener("click", function(){
+ const splash=document.getElementById("promoSplash");
+ splash.style.display="none";
+});
+</script></body></html>
