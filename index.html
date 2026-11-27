@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="es"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no"><title>MEMO SKATE · MSG-15c · Regreso reflejado a 4.0×</title>
+<html lang="es"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no"><title>MEMO SKATE · MSG-16d · Scarly, cuenta regresiva</title>
 <style>
 :root{color-scheme:dark;--ice:#d8f4ff;--blue:#9accdf;--gold:#ffe094}
 *{box-sizing:border-box}html,body{width:100%;height:100%;margin:0;overflow:hidden;background:#071023;color:var(--ice);font-family:system-ui,-apple-system,"Segoe UI",sans-serif}button{font:inherit;cursor:pointer}#screen{width:100vw;height:100dvh;display:block;touch-action:none}
@@ -154,6 +154,7 @@ text-align:left;
 #promoSplash .promoSplashTop{text-align:center;}
 #promoSplash .promoSplashStatement{margin:12px auto 0;max-width:600px;color:#dcecf8;font-size:clamp(14px,1.75vw,17px);line-height:1.48;}
 #promoSplash .promoSplashStatement strong{color:#fff;}
+#promoSplash .promoSplashSub strong{color:#ffffff;font-weight:950;}
 #promoSplash .promoSplashActions{justify-content:center;}
 #promoSplash .promoSplashStart{padding:12px 25px;min-height:46px;font:inherit;font-weight:750;cursor:pointer;}
 #promoSplash .promoSplashCardBrief{overflow-y:auto;overscroll-behavior:contain;}
@@ -229,12 +230,24 @@ text-align:left;
 #skateMusic:focus-visible{outline:2px solid #fff;outline-offset:2px}
 @media (orientation:portrait) and (pointer:coarse){#skateMusic{top:140px;right:max(7px,env(safe-area-inset-right));font-size:10px;padding:5px 7px;min-height:30px}}
 @media (orientation:landscape) and (max-height:480px){#skateMusic{top:119px;right:max(7px,env(safe-area-inset-right));font-size:10px;padding:4px 6px;min-height:27px}}
+
+/* MSG-16d — Cuenta regresiva previa al movimiento, consistente en las tres modalidades. */
+#scarlyCountdown[hidden]{display:none!important}
+#scarlyCountdown{position:fixed;z-index:12;inset:0;display:grid;place-items:center;
+  padding:14px;pointer-events:auto;background:rgba(0,0,0,.80);color:#fff;text-align:center}
+.scarlyCountdownInner{width:min(92vw,500px);border:1px solid rgba(255,255,255,.63);
+  background:#090909;border-radius:20px;padding:clamp(22px,5vw,38px) 18px;
+  box-shadow:0 12px 46px rgba(0,0,0,.7)}
+.scarlyCountdownKicker{font:800 clamp(10px,2.5vw,13px) system-ui,sans-serif;letter-spacing:.13em;color:#ddd}
+.scarlyCountdownMessage{font:750 clamp(18px,4.5vw,26px)/1.3 system-ui,sans-serif;margin:14px auto 8px;max-width:420px}
+.scarlyCountdownNumber{font:950 clamp(68px,17vw,108px)/1.1 system-ui,sans-serif;margin-top:8px;font-variant-numeric:tabular-nums}
+@media(max-height:420px){.scarlyCountdownInner{padding:12px 15px}.scarlyCountdownMessage{font-size:18px;margin:6px auto}.scarlyCountdownNumber{font-size:54px}}
 </style></head><body>
 <div id="promoSplash">
 <div class="promoSplashCard promoSplashCardBrief">
 <div class="promoSplashTop">PREFECO «Sor Juana Inés de la Cruz»</div>
 <h1 class="promoSplashTitle">MEMO <em>SKATE</em></h1>
-<p class="promoSplashSub">Matemáticas, tecnología e interacción en una misma experiencia.</p>
+<p class="promoSplashSub">Matemáticas, tecnología y movimiento en una misma experiencia.</p>
 <p class="promoSplashStatement">En <strong>PREFECO “Sor Juana Inés de la Cruz”</strong> también aprendemos matemáticas con el apoyo de simuladores y recursos interactivos.</p>
 <div class="promoSplashActions">
 <button class="flightBtn promoSplashStart" id="promoSplashStart" type="button">ENTRAR AL DEMO</button>
@@ -242,11 +255,18 @@ text-align:left;
 </div>
 </div>
 <div id="orientationLock" role="status" aria-live="polite"><div class="rotateCard"><div class="rotateIcon" aria-hidden="true">⤾</div><strong>Gira tu celular</strong><p>MEMO SKATE se juega en vertical. Coloca tu celular en esa posición para continuar.</p></div></div>
-<canvas id="screen" aria-label="Patinador dibujado con líneas sobre una ruta continua de funciones matemáticas"></canvas>
+<canvas id="screen" aria-label="Niña patinadora dibujada con líneas sobre una ruta continua de funciones matemáticas"></canvas>
+<div id="scarlyCountdown" aria-live="polite" aria-atomic="true" hidden>
+  <div class="scarlyCountdownInner">
+    <div class="scarlyCountdownKicker">MEMO SKATE · PREPÁRATE</div>
+    <div class="scarlyCountdownMessage">Acompaña a <strong>Scarly</strong> en su recorrido por las gráficas.</div>
+    <div class="scarlyCountdownNumber" id="scarlyCountdownNumber">3</div>
+  </div>
+</div>
 <header id="hud"><div class="tile"><span class="label">FUNCIÓN ACTUAL</span><span class="title" id="name">Función constante</span></div><div class="tile right"><span class="label">RUTA CONTINUA</span><span class="title" id="counter">1 / 20</span><div class="meter"><span id="progress"></span></div></div></header>
 <div id="callout">La gráfica es el camino. Controla tu velocidad para anticipar los obstáculos.</div>
 <div id="speedReadout">VELOCIDAD <b id="speedValue">1.0×</b><span class="keyboardHint"> · ← FRENAR | ACELERAR →</span><span id="timeBadge"> · MODO LIBRE</span><span id="damageStatus" aria-live="polite"> · CASCO ✓ · RUEDAS ✓</span></div><div id="driveControls" aria-label="Control de velocidad"><button type="button" class="speedBtn" id="brake">− FRENAR</button><button type="button" class="speedBtn" id="accelerate">+ ACELERAR</button></div><button id="pause" type="button">Ⅱ PAUSA</button><button id="skateSound" type="button" aria-pressed="true" aria-label="Silenciar efectos de MEMO SKATE">🔊 SONIDO</button><button id="skateMusic" type="button" aria-pressed="true" aria-label="Silenciar música de fondo">♫ MÚSICA</button><button id="jump" type="button">↑ SALTAR</button>
-<div id="modal"><div class="modalCard"><span class="over">MEMO STUDIO · MSG-09c</span><h1>MEMO <em>SKATE</em></h1><p class="introTagline">20 funciones. Dos vueltas: original y reflejada. ¡Supera los obstáculos!</p><div class="modeActions"><button class="action" id="go" type="button">EXPLORACIÓN LIBRE</button><button class="action actionTimed" id="timedGo" type="button">CONTRARRELOJ · 315 s</button><button class="action actionRandom" id="randomGo" type="button">CIRCUITO ALEATORIO</button></div><p class="small introControls">← Frenar · → Acelerar · ESPACIO / ↑ Saltar · P Pausar<br>En celular, usa los botones de pantalla.</p></div></div>
+<div id="modal"><div class="modalCard"><span class="over">EDUTECH STUDIO MEMO</span><h1>MEMO <em>SKATE</em></h1><p class="introTagline">20 funciones. Dos vueltas: original y reflejada.</p><div class="modeActions"><button class="action" id="go" type="button">EXPLORACIÓN LIBRE</button><button class="action actionTimed" id="timedGo" type="button">CONTRARRELOJ · 315 s</button><button class="action actionRandom" id="randomGo" type="button">CIRCUITO ALEATORIO</button></div><p class="small introControls">20 funciones · Dos vueltas: original y reflejada.<br>← Frenar · → Acelerar · ESPACIO / ↑ Saltar · P Pausar<br>En celular, usa los botones de pantalla.</p></div></div>
 <script>
 (()=>{'use strict';
 const $=id=>document.getElementById(id),cv=$('screen'),ctx=cv.getContext('2d');
@@ -500,7 +520,31 @@ function TX(z){return z*pxu-cameraX;}function TY(y){return H*.56-(y*sy-cameraY);
 function jumpY(){return gapFlight?Math.max(36,Math.sin(Math.PI*Math.min(1,jumpAge/jumpDur))*Math.min(90,H*.24)):jumpAge<0?0:Math.sin(Math.PI*Math.min(1,jumpAge/jumpDur))*Math.min(90,H*.24);}
 function jump(){if(mode==='play'&&!paused&&!crash&&jumpAge<0){jumpAge=0;skateSound('jump');}}
 function show(title,text,button,callback){mode='modal';paused=false;$('modal').classList.remove('hidden');$('modal').querySelector('.modalCard').innerHTML=`<span class="over">MEMO SKATE · RUTA CONTINUA</span><h2>${title}</h2><p>${text}</p><button type="button" class="action" id="go">${button}</button><p class="small">Las funciones ya recorridas se conservan como tramo de avance.</p>`;$('go').onclick=callback;}
-function startAt(z, fresh=false){skateSound('start');lapTurnFade=0;impactCount=0;impactGrace=0;hitEffect=null;updateDamageStatus();pos=z;run=0;spd=6.2;jumpAge=-1;gapFlight=false;crash=null;speedInput.brake=false;speedInput.accelerate=false;speedSetting=1.25; if(fresh){elapsed=0;timeLeft=CHALLENGE_TIME;}$("speedValue").textContent="1.25×";obstaclesHit=0;mode='play';paused=false;$('modal').classList.add('hidden');$('pause').textContent='Ⅱ PAUSA';cameraX=pos*pxu-W*.32;cameraY=(plot(pos)??0)*sy;last=performance.now();updateHUD();}
+// Se usa tiempo real del loop para sincronizar visualmente 3 → 2 → 1 → ¡VAMOS!.
+let scarlyCountdownRemaining=0;
+function startScarlyCountdown(){
+ scarlyCountdownRemaining=3.45;
+ mode='countdown';
+ const overlay=$('scarlyCountdown');
+ overlay.hidden=false;
+ $('scarlyCountdownNumber').textContent='3';
+}
+function stepScarlyCountdown(dt){
+ if(mode!=='countdown')return;
+ scarlyCountdownRemaining=Math.max(0,scarlyCountdownRemaining-dt);
+ const n=$('scarlyCountdownNumber');
+ if(scarlyCountdownRemaining>2.45)n.textContent='3';
+ else if(scarlyCountdownRemaining>1.45)n.textContent='2';
+ else if(scarlyCountdownRemaining>.45)n.textContent='1';
+ else n.textContent='¡VAMOS!';
+ if(scarlyCountdownRemaining<=0){
+   $('scarlyCountdown').hidden=true;
+   mode='play';
+   last=performance.now();
+   skateSound('start');
+ }
+}
+function startAt(z, fresh=false, withCountdown=false){if(!withCountdown)skateSound('start');lapTurnFade=0;impactCount=0;impactGrace=0;hitEffect=null;updateDamageStatus();pos=z;run=0;spd=6.2;jumpAge=-1;gapFlight=false;crash=null;speedInput.brake=false;speedInput.accelerate=false;speedSetting=1.25; if(fresh){elapsed=0;timeLeft=CHALLENGE_TIME;}$("speedValue").textContent="1.25×";obstaclesHit=0;mode='play';paused=false;$('modal').classList.add('hidden');$('pause').textContent='Ⅱ PAUSA';cameraX=pos*pxu-W*.32;cameraY=(plot(pos)??0)*sy;last=performance.now();updateHUD();if(withCountdown)startScarlyCountdown();}
 // MSG-09e: la pantalla de derrota solo aparece al salir por debajo del área visible.
 function fail(reason){
  if(mode!=='play'||crash)return;
@@ -544,11 +588,11 @@ function updateHUD(){
  $('progress').style.width=(Math.max(0,Math.min(1,skateLap===2?1-pos/END:pos/END))*100).toFixed(1)+'%';
  $('callout').textContent=(challengeMode==='aleatorio'?'CIRCUITO ALEATORIO · ':'')+(skateLap===2?'REGRESO ←':'IDA →')+' · '+s.tip;
 }
-function showIntro(){skateLap=1;lapTurnFade=0;impactCount=0;impactGrace=0;hitEffect=null;updateDamageStatus();mode='modal';paused=false;timeLeft=CHALLENGE_TIME;elapsed=0;$('modal').classList.remove('hidden');$('modal').querySelector('.modalCard').innerHTML=introMarkup;bindIntro();}
+function showIntro(){$('scarlyCountdown').hidden=true;scarlyCountdownRemaining=0;skateLap=1;lapTurnFade=0;impactCount=0;impactGrace=0;hitEffect=null;updateDamageStatus();mode='modal';paused=false;timeLeft=CHALLENGE_TIME;elapsed=0;$('modal').classList.remove('hidden');$('modal').querySelector('.modalCard').innerHTML=introMarkup;bindIntro();}
 function bindIntro(){
- $('go').onclick=()=>{skateLap=1;setOrderedCircuit();challengeMode='libre';startAt(beginning,true);};
- $('timedGo').onclick=()=>{skateLap=1;setOrderedCircuit();challengeMode='tiempo';startAt(beginning,true);};
- $('randomGo').onclick=()=>{skateLap=1;setRandomCircuit();challengeMode='aleatorio';startAt(beginning,true);};
+ $('go').onclick=()=>{skateLap=1;setOrderedCircuit();challengeMode='libre';startAt(beginning,true,true);};
+ $('timedGo').onclick=()=>{skateLap=1;setOrderedCircuit();challengeMode='tiempo';startAt(beginning,true,true);};
+ $('randomGo').onclick=()=>{skateLap=1;setRandomCircuit();challengeMode='aleatorio';startAt(beginning,true,true);};
 }
 const introMarkup=$('modal').querySelector('.modalCard').innerHTML;
 bindIntro();
@@ -642,7 +686,59 @@ ctx.save();
 if(!crash&&impactGrace>0&&Math.floor(impactGrace*9)%2===0)ctx.globalAlpha=.46;
 ctx.translate(x,y);ctx.rotate(angle+(crash?Math.PI*1.28*fall*fall:0));ctx.scale(skateLap===2?-.81:.81,.81);ctx.lineCap='round';ctx.lineJoin='round';ctx.globalAlpha=.15;ctx.fillStyle='#ffffff';ctx.beginPath();ctx.ellipse(0,18+jumpY(),22,5,0,0,Math.PI*2);ctx.fill();ctx.globalAlpha=1;
 for(const wx of [-17,17]){if(wx===17&&impactCount>=2)continue;ctx.fillStyle='#000000';ctx.strokeStyle='#ffffff';ctx.lineWidth=2;ctx.beginPath();ctx.arc(wx,8,5,0,Math.PI*2);ctx.fill();ctx.stroke();ctx.strokeStyle='#ffffff';ctx.beginPath();ctx.moveTo(wx,8);ctx.lineTo(wx+3*Math.cos(wheels),8+3*Math.sin(wheels));ctx.stroke();}
-ctx.strokeStyle='#ffffff';ctx.lineWidth=5;ctx.beginPath();ctx.moveTo(-27,-2);ctx.quadraticCurveTo(0,2,27,-2);ctx.stroke();ctx.strokeStyle='#ffffff';ctx.lineWidth=4;ctx.beginPath();ctx.moveTo(-11,-4);ctx.lineTo(-5,-26);ctx.lineTo(1,-38);ctx.moveTo(13,-4);ctx.lineTo(7,-26);ctx.lineTo(1,-38);ctx.moveTo(1,-38);ctx.lineTo(1,-68);ctx.moveTo(1,-61);ctx.lineTo(-18,-49);ctx.moveTo(1,-61);ctx.lineTo(21,-50);ctx.stroke();ctx.fillStyle='#000000';ctx.beginPath();ctx.arc(1,-80,12,0,Math.PI*2);ctx.fill();ctx.strokeStyle='#ffffff';ctx.lineWidth=2;ctx.stroke();ctx.fillStyle='#ffffff';ctx.beginPath();ctx.arc(5,-82,1.7,0,Math.PI*2);ctx.fill();if(impactCount===0){ctx.fillStyle='#ffffff';ctx.beginPath();ctx.arc(2,-91,13,Math.PI,Math.PI*2);ctx.fill();}ctx.restore();
+// Patineta
+ctx.strokeStyle='#ffffff';ctx.lineWidth=5;ctx.beginPath();ctx.moveTo(-27,-2);ctx.quadraticCurveTo(0,2,27,-2);ctx.stroke();
+// Niña patinadora más evidente y caricaturesca
+ctx.strokeStyle='#ffffff';ctx.fillStyle='#000000';ctx.lineCap='round';ctx.lineJoin='round';
+// piernas
+ctx.lineWidth=4;ctx.beginPath();
+ctx.moveTo(-11,-4);ctx.lineTo(-4,-22);ctx.lineTo(2,-35);
+ctx.moveTo(13,-4);ctx.lineTo(9,-22);ctx.lineTo(2,-35);
+ctx.stroke();
+// tenis
+ctx.lineWidth=3;ctx.beginPath();
+ctx.moveTo(-17,0);ctx.lineTo(-8,0);
+ctx.moveTo(10,0);ctx.lineTo(18,0);
+ctx.stroke();
+// Falda larga de color sólido blanco; cubre parte de las piernas, que se dibujaron detrás.
+// Diseño trapezoidal de caída suave, legible contra el fondo negro.
+ctx.fillStyle='#ffffff';ctx.strokeStyle='#ffffff';ctx.lineWidth=2;ctx.beginPath();
+ctx.moveTo(-7,-35);ctx.lineTo(11,-35);
+ctx.quadraticCurveTo(14,-22,20,-11);
+ctx.quadraticCurveTo(2,-8,-16,-11);
+ctx.quadraticCurveTo(-10,-22,-7,-35);
+ctx.closePath();ctx.fill();
+// torso
+ctx.lineWidth=4;ctx.beginPath();
+ctx.moveTo(2,-35);ctx.lineTo(2,-57);
+ctx.stroke();
+// brazos
+ctx.beginPath();
+ctx.moveTo(2,-52);ctx.lineTo(-15,-43);
+ctx.moveTo(2,-52);ctx.lineTo(20,-45);
+ctx.stroke();
+// cabeza
+ctx.fillStyle='#000000';ctx.strokeStyle='#ffffff';ctx.lineWidth=2;ctx.beginPath();ctx.arc(2,-71,13,0,Math.PI*2);ctx.fill();ctx.stroke();
+// coletas dobles
+ctx.lineWidth=3;ctx.beginPath();
+ctx.moveTo(-6,-74);ctx.quadraticCurveTo(-18,-79,-21,-67);
+ctx.moveTo(9,-74);ctx.quadraticCurveTo(21,-79,24,-67);
+ctx.stroke();
+// moños de las coletas
+ctx.lineWidth=2;ctx.beginPath();
+ctx.moveTo(-10,-73);ctx.lineTo(-14,-77);ctx.moveTo(-10,-73);ctx.lineTo(-14,-69);
+ctx.moveTo(14,-73);ctx.lineTo(18,-77);ctx.moveTo(14,-73);ctx.lineTo(18,-69);
+ctx.stroke();
+// casco más distintivo
+if(impactCount===0){ctx.fillStyle='#ffffff';ctx.beginPath();ctx.arc(2,-82,15,Math.PI,Math.PI*2);ctx.fill();ctx.strokeStyle='#ffffff';ctx.lineWidth=1.5;ctx.stroke();
+ctx.beginPath();ctx.moveTo(-8,-82);ctx.quadraticCurveTo(2,-88,12,-82);ctx.stroke();}
+// cabello / fleco
+ctx.strokeStyle='#ffffff';ctx.lineWidth=3;ctx.beginPath();
+ctx.arc(2,-73,11,Math.PI*.98,Math.PI*1.92);ctx.stroke();
+// cara caricaturesca: dos ojos y sonrisa
+ctx.fillStyle='#ffffff';ctx.beginPath();ctx.arc(-2,-72,1.6,0,Math.PI*2);ctx.arc(7,-72,1.6,0,Math.PI*2);ctx.fill();
+ctx.strokeStyle='#ffffff';ctx.lineWidth=1.8;ctx.beginPath();ctx.arc(2,-67,4.2,.2*Math.PI,.8*Math.PI);ctx.stroke();
+ctx.restore();
 if(hitEffect&&!crash){
  const t=hitEffect.age,life=Math.max(0,1-t/hitEffect.duration);
  const dx=18+t*68,drop=60*t*t;
@@ -712,7 +808,7 @@ for(let j=Math.max(0,segAt(old)-1);j<=Math.min(S.length-1,i+1);j++){
  }
 }
 if((skateLap===1&&pos>=finish)||(skateLap===2&&pos<=beginning)){pos=skateLap===1?finish:beginning;win();return;}updateHUD();}
-function loop(now){let dt=Math.min(.045,Math.max(0,(now-last)/1000));last=now;update(dt);musicTick();if(!crash)camera();bg();track();skater();if(lapTurnFade>0){lapTurnFade=Math.max(0,lapTurnFade-dt);ctx.fillStyle='rgba(0,0,0,'+(lapTurnFade/1.35*.96)+')';ctx.fillRect(0,0,W,H);}if(paused&&mode==='play'){ctx.fillStyle='#001126b5';ctx.fillRect(0,0,W,H);ctx.fillStyle='#fff';ctx.font='bold 30px system-ui';ctx.textAlign='center';ctx.fillText('EN PAUSA',W*.5,H*.5);}requestAnimationFrame(loop);}updateHUD();camera();requestAnimationFrame(loop);
+function loop(now){let dt=Math.min(.045,Math.max(0,(now-last)/1000));last=now;stepScarlyCountdown(dt);update(dt);musicTick();if(!crash)camera();bg();track();skater();if(lapTurnFade>0){lapTurnFade=Math.max(0,lapTurnFade-dt);ctx.fillStyle='rgba(0,0,0,'+(lapTurnFade/1.35*.96)+')';ctx.fillRect(0,0,W,H);}if(paused&&mode==='play'){ctx.fillStyle='#001126b5';ctx.fillRect(0,0,W,H);ctx.fillStyle='#fff';ctx.font='bold 30px system-ui';ctx.textAlign='center';ctx.fillText('EN PAUSA',W*.5,H*.5);}requestAnimationFrame(loop);}updateHUD();camera();requestAnimationFrame(loop);
 })();
 </script><script>
 /* MSG-10a: acceso promocional al selector de modos, sin alterar el motor */
