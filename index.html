@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="es"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no"><title>MEMO SKATE · MSG-16d · Scarly, cuenta regresiva</title>
+<html lang="es"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no"><title>MEMO SKATE · MSG-18a · Cuatro estaciones por vuelta</title>
 <style>
 :root{color-scheme:dark;--ice:#d8f4ff;--blue:#9accdf;--gold:#ffe094}
 *{box-sizing:border-box}html,body{width:100%;height:100%;margin:0;overflow:hidden;background:#071023;color:var(--ice);font-family:system-ui,-apple-system,"Segoe UI",sans-serif}button{font:inherit;cursor:pointer}#screen{width:100vw;height:100dvh;display:block;touch-action:none}
@@ -316,6 +316,8 @@ function skateSound(ev){
   [320,260,196].forEach((f,i)=>tone(f,f*.9,.2,.023,'sine',i*.14));
  }else if(ev==='win'){
   [392,523,659,784,1047].forEach((f,i)=>tone(f,f*1.01,.21,.026,'triangle',i*.14));
+ }else if(ev==='repair'){
+  tone(425,610,.18,.022,'triangle');tone(640,830,.23,.021,'sine',.15);
  }else if(ev==='pause'){tone(410,360,.09,.015,'sine');}
  else if(ev==='resume'){tone(360,480,.1,.015,'sine');}
 }
@@ -417,6 +419,7 @@ const atWorld = (i,x) => i*SEG+(x+4)*SEG/8;
 // MSG-08: un orden único para cada circuito, sin repeticiones y sin mutar el catálogo.
 let offs=[];
 let ambientBySeg=[];
+let repairStations={1:[],2:[]}; // MSG-18: estaciones específicas de cada vuelta
 let circuitId='';
 let lastRandomSignature='';
 function rebuildTrack(){
@@ -427,21 +430,81 @@ function rebuildTrack(){
    throw new Error('Extremos del tramo no disponibles: '+i);
   offs[i]=offs[i-1]+previous-entering;
  }
+ // MSG-17: mantener piedras originales, separar animales durante TODO su movimiento.
+ // Distancias en unidades de pista (no unidades matemáticas del eje x).
+ const MIN_HAZARD_GAP=17;
+ const SAFE_EDGE=12;
+ const SAFE_HOLE=14;
+ const rocks=S.flatMap((seg,i)=>(seg.haz||[]).map(h=>atWorld(i,h.x)));
+ const occupied=[];
  ambientBySeg=S.map((seg,i)=>{
   const list=[];
-  if(i<S.length-1){
-   list.push({x:-2.65+((i%3)*1.55),kind:'dog',label:'perrito',move:'run',amp:1.15+(i%2)*.45,freq:1.1+(i%4)*.13});
-   list.push({x:.9+((i%2)*1.15),kind:'bird',label:'ave',move:'fly',amp:1.35+(i%3)*.28,freq:1.2+(i%5)*.11});
+  if(i>=S.length-1)return list; // preservar ausencia de animales en el último tramo
+  const templates=[
+   {kind:'dog',label:'perrito',move:'run',amp:1.15+(i%2)*.45,freq:1.1+(i%4)*.13,spots:[-2.1,-2.45,-1.45,-.65,.65]},
+   {kind:'bird',label:'ave',move:'fly',amp:1.35+(i%3)*.28,freq:1.2+(i%5)*.11,spots:[1.9,2.25,1.25,.55,-.45]}
+  ];
+  for(const candidate of templates){
+   for(const x of candidate.spots){
+    const h={x,kind:candidate.kind,label:candidate.label,move:candidate.move,amp:candidate.amp,freq:candidate.freq};
+    const z=atWorld(i,x);
+    const y=seg.fn(x);
+    if(y===null||!Number.isFinite(y))continue;
+    // margen para identificar el peligro al entrar o salir de un tramo
+    if(z-i*SEG<SAFE_EDGE+h.amp||(i+1)*SEG-z<SAFE_EDGE+h.amp)continue;
+    // alejar a los animales de los bordes de los huecos y sus saltos
+    if((seg.gaps||[]).some(g=>{
+     const a=atWorld(i,g[0]),b=atWorld(i,g[1]);
+     return z>=a-SAFE_HOLE-h.amp&&z<=b+SAFE_HOLE+h.amp;
+    }))continue;
+    // proteger el recorrido entero de cada animal, no solo su posición central
+    if(rocks.some(r=>Math.abs(r-z)<MIN_HAZARD_GAP+h.amp))continue;
+    if(occupied.some(o=>Math.abs(o.z-z)<MIN_HAZARD_GAP+h.amp+o.amp))continue;
+    list.push(h);occupied.push({z,amp:h.amp});break;
+   }
   }
-  // No situar animales en huecos, zonas no definidas ni demasiado cerca de una roca.
-  return list.filter(h=>{
-   const ground=seg.fn(h.x);
-   if(ground===null||!Number.isFinite(ground))return false;
-   if((seg.gaps||[]).some(g=>h.x-h.amp*8/SEG<g[1]+.15&&h.x+h.amp*8/SEG>g[0]-.15))return false;
-   if((seg.haz||[]).some(r=>Math.abs(r.x-h.x)<.48))return false;
-   return true;
-  });
+  return list;
  });
+ buildRepairStations();
+}
+
+// MSG-18a: cuatro estaciones por vuelta, una al cerrar cada bloque de cinco
+// funciones. Las de los bloques 5/10/15 se sitúan dentro de la función siguiente.
+// La cuarta queda antes de la meta del tramo 20 para que sea alcanzable en ambas
+// direcciones: no se coloca una estación fuera del circuito.
+// Se mantienen las zonas seguras de MSG-18, incluidas las rutas aleatorias.
+function buildRepairStations(){
+ repairStations={1:[],2:[]};
+ const interval=5;
+ for(const lap of [1,2]){
+  for(let done=interval;done<=S.length;done+=interval){
+   const finalStation=done===S.length;
+   const i=finalStation?(lap===1?S.length-1:0):(lap===1?done:S.length-1-done);
+   const edge=finalStation?(lap===1?END:0):(lap===1?i*SEG:(i+1)*SEG);
+   const dir=finalStation?(lap===1?-1:1):(lap===1?1:-1);
+   const rocks=(S[i].haz||[]).map(h=>atWorld(i,h.x));
+   const animals=(ambientBySeg[i]||[]).map(h=>({z:atWorld(i,h.x),amp:h.amp||0}));
+   const gaps=(S[i].gaps||[]).map(g=>[atWorld(i,g[0]),atWorld(i,g[1])]);
+   // Las primeras candidatas quedan cerca del inicio de la función siguiente.
+   const trials=[12,16,20,24,28,32,37,42,47,52,57,61].map(d=>edge+dir*d);
+   let best=null;
+   for(const z of trials){
+    const x=(z-i*SEG)*8/SEG-4;
+    const y=S[i].fn(x);
+    if(y===null||!Number.isFinite(y))continue;
+    const minRock=rocks.length?Math.min(...rocks.map(r=>Math.abs(r-z))):100;
+    const minAnimal=animals.length?Math.min(...animals.map(a=>Math.abs(a.z-z)-a.amp)):100;
+    const minGap=gaps.length?Math.min(...gaps.map(g=>z<g[0]?g[0]-z:z>g[1]?z-g[1]:0)):100;
+    const clearance=Math.min(minRock,minAnimal,minGap);
+    const candidate={z,done,seg:i,lap,clearance};
+    if(clearance>=10){best=candidate;break;}
+    if(!best||clearance>best.clearance)best=candidate;
+   }
+   // Si el tramo tiene muchas piedras, se usa la zona de máxima separación
+   // y se garantiza protección temporal durante la entrega.
+   if(best)repairStations[lap].push(best);
+  }
+ }
 }
 function setOrderedCircuit(){S=BASE_S.slice();circuitId='';rebuildTrack();}
 function setRandomCircuit(){
@@ -479,8 +542,9 @@ function beginSecondLap(){
  // La pausa de mitad de ruta explica el cambio; el fundido breve evita un corte visual.
  skateLap=2;
  lapTurnFade=1.35;
- impactCount=0;impactGrace=2.35;hitEffect=null;updateDamageStatus();
- pos=finish;spd=6.2;jumpAge=-1;gapFlight=false;crash=null;
+ repairVisited[2].clear();repairFlash=null;
+ impactGrace=2.35;hitEffect=null;updateDamageStatus();
+ pos=finish;spd=6.2;jumpAge=-1;gapFlight=false;crash=null;cameraLastGround=plot(pos)??0;
  speedInput.brake=false;speedInput.accelerate=false;
  for(const id of ['brake','accelerate'])$(id).classList.remove('pressed');
  speedSetting=1.25;elapsed=0;timeLeft=CHALLENGE_TIME;
@@ -495,6 +559,26 @@ let impactCount=0,impactGrace=0,hitEffect=null;
 function updateDamageStatus(){
  const el=$('damageStatus');
  el.textContent=' · '+(impactCount>=1?'SIN CASCO':'CASCO ✓')+' · '+(impactCount>=2?'SIN RUEDA':'RUEDAS ✓')+' · '+Math.max(0,3-impactCount)+'/3';
+}
+// MSG-18: las piezas no reaparecen al cambiar de función.
+// Una estación de reparación entrega solo una pieza perdida, una vez por vuelta.
+let repairVisited={1:new Set(),2:new Set()};
+let repairFlash=null;
+function processRepairStations(oldZ,newZ){
+ const lo=Math.min(oldZ,newZ),hi=Math.max(oldZ,newZ);
+ for(const station of repairStations[skateLap]){
+  if(repairVisited[skateLap].has(station.done))continue;
+  if(station.z<lo||station.z>hi)continue;
+  repairVisited[skateLap].add(station.done);
+  if(impactCount===0)continue; // con todo el equipo, el dron no interviene
+  const piece=impactCount===2?'RUEDA':'CASCO';
+  impactCount--; // 2→1: recupera rueda; 1→0: recupera casco
+  hitEffect=null;
+  impactGrace=Math.max(impactGrace,1.3); // zona de asistencia segura
+  repairFlash={age:0,duration:1.9,piece};
+  updateDamageStatus();
+  skateSound('repair');
+ }
 }
 function registerCollision(reason){
  if(mode!=='play'||crash||impactGrace>0)return false;
@@ -515,7 +599,44 @@ function segAt(z){return Math.max(0,Math.min(S.length-1,Math.floor(Math.min(z,EN
 function local(z){return toLocal(z);}
 function plot(z){if(z<0||z>END)return null;let i=segAt(z),x=toLocal(z-i*SEG),y=S[i].fn(x);return y===null||!Number.isFinite(y)?null:lapSign()*(y+offs[i]);}
 function derivative(z){let h=.045,a=plot(z-h),b=plot(z+h);if(a===null||b===null||segAt(z-h)!==segAt(z+h))return 0;let slope=(b-a)/(2*h);return Math.abs(slope)>18?0:slope;}
-function camera(){let targetX=pos*pxu-W*(skateLap===2?.68:.32),targetY=(plot(pos)??(plot(pos+(skateLap===2?.9:-.9))??0))*sy;cameraX+=(targetX-cameraX)*.10;cameraY+=(targetY-cameraY)*.085;}
+// MSG-17: altura continua solo para la cámara y Scarly al atravesar un hueco.
+// La pista real sigue discontinua y conserva las reglas originales de salto.
+let cameraLastGround=0;
+function groundForCamera(z){
+ const y=plot(z);
+ if(y!==null){cameraLastGround=y;return y;}
+ const i=segAt(z);
+ for(const gap of S[i].gaps||[]){
+  const a=atWorld(i,gap[0]),b=atWorld(i,gap[1]);
+  if(z>=a&&z<=b){
+   const left=plot(Math.max(0,a-.06));
+   const right=plot(Math.min(END,b+.06));
+   if(left!==null&&right!==null){
+    const f=Math.max(0,Math.min(1,(z-a)/(b-a)));
+    cameraLastGround=left+(right-left)*f;
+    return cameraLastGround;
+   }
+   if(left!==null||right!==null){cameraLastGround=left??right;return cameraLastGround;}
+  }
+ }
+ return cameraLastGround;
+}
+function camera(){
+ const targetX=pos*pxu-W*(skateLap===2?.68:.32);
+ const ground=groundForCamera(pos);
+ const lift=(jumpAge>=0||gapFlight)?jumpY():0;
+ // Sigue parcialmente el salto, pero conserva la perspectiva del terreno.
+ const targetY=ground*sy+lift*.35;
+ cameraX+=(targetX-cameraX)*.10;
+ const response=Math.abs(targetY-cameraY)>90?.26:.17;
+ cameraY+=(targetY-cameraY)*response;
+ // Zona segura para no perder de vista a Scarly en subidas fuertes o saltos.
+ const footY=H*.56-(ground*sy-cameraY)-lift-8;
+ const top=Math.max(185,Math.min(225,H*.27));
+ const bottom=Math.max(top+42,H-Math.max(105,H*.16));
+ if(footY<top)cameraY+=top-footY;
+ else if(footY>bottom)cameraY-=footY-bottom;
+}
 function TX(z){return z*pxu-cameraX;}function TY(y){return H*.56-(y*sy-cameraY);}
 function jumpY(){return gapFlight?Math.max(36,Math.sin(Math.PI*Math.min(1,jumpAge/jumpDur))*Math.min(90,H*.24)):jumpAge<0?0:Math.sin(Math.PI*Math.min(1,jumpAge/jumpDur))*Math.min(90,H*.24);}
 function jump(){if(mode==='play'&&!paused&&!crash&&jumpAge<0){jumpAge=0;skateSound('jump');}}
@@ -544,7 +665,7 @@ function stepScarlyCountdown(dt){
    skateSound('start');
  }
 }
-function startAt(z, fresh=false, withCountdown=false){if(!withCountdown)skateSound('start');lapTurnFade=0;impactCount=0;impactGrace=0;hitEffect=null;updateDamageStatus();pos=z;run=0;spd=6.2;jumpAge=-1;gapFlight=false;crash=null;speedInput.brake=false;speedInput.accelerate=false;speedSetting=1.25; if(fresh){elapsed=0;timeLeft=CHALLENGE_TIME;}$("speedValue").textContent="1.25×";obstaclesHit=0;mode='play';paused=false;$('modal').classList.add('hidden');$('pause').textContent='Ⅱ PAUSA';cameraX=pos*pxu-W*.32;cameraY=(plot(pos)??0)*sy;last=performance.now();updateHUD();if(withCountdown)startScarlyCountdown();}
+function startAt(z, fresh=false, withCountdown=false){if(!withCountdown)skateSound('start');lapTurnFade=0;repairFlash=null;if(fresh){repairVisited[1].clear();repairVisited[2].clear();}impactCount=0;impactGrace=0;hitEffect=null;updateDamageStatus();pos=z;run=0;spd=6.2;jumpAge=-1;gapFlight=false;crash=null;speedInput.brake=false;speedInput.accelerate=false;speedSetting=1.25; if(fresh){elapsed=0;timeLeft=CHALLENGE_TIME;}$("speedValue").textContent="1.25×";obstaclesHit=0;mode='play';paused=false;$('modal').classList.add('hidden');$('pause').textContent='Ⅱ PAUSA';cameraX=pos*pxu-W*.32;cameraY=(plot(pos)??0)*sy;cameraLastGround=plot(pos)??0;last=performance.now();updateHUD();if(withCountdown)startScarlyCountdown();}
 // MSG-09e: la pantalla de derrota solo aparece al salir por debajo del área visible.
 function fail(reason){
  if(mode!=='play'||crash)return;
@@ -588,7 +709,7 @@ function updateHUD(){
  $('progress').style.width=(Math.max(0,Math.min(1,skateLap===2?1-pos/END:pos/END))*100).toFixed(1)+'%';
  $('callout').textContent=(challengeMode==='aleatorio'?'CIRCUITO ALEATORIO · ':'')+(skateLap===2?'REGRESO ←':'IDA →')+' · '+s.tip;
 }
-function showIntro(){$('scarlyCountdown').hidden=true;scarlyCountdownRemaining=0;skateLap=1;lapTurnFade=0;impactCount=0;impactGrace=0;hitEffect=null;updateDamageStatus();mode='modal';paused=false;timeLeft=CHALLENGE_TIME;elapsed=0;$('modal').classList.remove('hidden');$('modal').querySelector('.modalCard').innerHTML=introMarkup;bindIntro();}
+function showIntro(){$('scarlyCountdown').hidden=true;scarlyCountdownRemaining=0;repairFlash=null;skateLap=1;lapTurnFade=0;impactCount=0;impactGrace=0;hitEffect=null;updateDamageStatus();mode='modal';paused=false;timeLeft=CHALLENGE_TIME;elapsed=0;$('modal').classList.remove('hidden');$('modal').querySelector('.modalCard').innerHTML=introMarkup;bindIntro();}
 function bindIntro(){
  $('go').onclick=()=>{skateLap=1;setOrderedCircuit();challengeMode='libre';startAt(beginning,true,true);};
  $('timedGo').onclick=()=>{skateLap=1;setOrderedCircuit();challengeMode='tiempo';startAt(beginning,true,true);};
@@ -670,9 +791,53 @@ for(let i=segAt(from);i<=segAt(Math.min(to,END-1e-8));i++){
  for(const hazard of roamers){const z=hazardWorldZ(i,hazard),x=TX(z),ground=plot(z);if(ground===null||x<-60||x>W+60)continue;const y=TY(ground);const ph=elapsed*(hazard.freq||1.2)+i; if(hazard.kind==='dog') drawDog(x,y-6+Math.sin(ph)*2); else if(hazard.kind==='bird') drawBird(x,y-26+Math.sin(ph*1.4)*6,ph);}
  if(s.gaps){for(const g of s.gaps){const a=atWorld(i,g[0]),b=atWorld(i,g[1]),xa=TX(a),xb=TX(b);ctx.fillStyle='#ffffff';ctx.font='bold 14px system-ui';ctx.textAlign='center';ctx.fillText('¡SALTA!',(xa+xb)/2,Math.max(115,TY(plot(a-.01)??0)-65));}}
 }
-ctx.restore();}
-function skater(){const ground=plot(pos);let groundY=ground;
-if(groundY===null){const i=segAt(pos),g=(S[i].gaps||[]).find(g=>pos>=atWorld(i,g[0])&&pos<=atWorld(i,g[1]));if(g){const start=atWorld(i,g[0]),end=atWorld(i,g[1]);let left=plot(start-.01)??0,right=plot(end+.01)??left;groundY=left+(right-left)*Math.max(0,Math.min(1,(pos-start)/(end-start)));}else groundY=plot(pos+(skateLap===2?.1:-.1))??0;}
+ctx.restore();drawRepairStations();}
+
+// MSG-18: señal de estación, sin colisión ni obstáculo físico.
+function drawRepairStations(){
+ const seen=repairVisited[skateLap];
+ for(const station of repairStations[skateLap]){
+  if(seen.has(station.done))continue;
+  const x=TX(station.z),ground=plot(station.z);
+  if(ground===null||x<-45||x>W+45)continue;
+  const y=TY(ground)-21;
+  ctx.save();ctx.translate(x,y);ctx.lineCap='round';ctx.lineJoin='round';
+  ctx.strokeStyle='#fff';ctx.fillStyle='#000';ctx.lineWidth=2;
+  // poste y señal técnica MEMO
+  ctx.beginPath();ctx.moveTo(0,0);ctx.lineTo(0,-31);ctx.stroke();
+  ctx.beginPath();ctx.roundRect(-17,-64,34,32,5);ctx.fill();ctx.stroke();
+  ctx.beginPath();ctx.moveTo(-8,-48);ctx.lineTo(8,-48);ctx.moveTo(0,-56);ctx.lineTo(0,-40);ctx.stroke();
+  ctx.fillStyle='#fff';ctx.font='800 9px system-ui';ctx.textAlign='center';ctx.fillText('MEMO',0,-72);
+  ctx.restore();
+ }
+}
+// Dron asistente: visualización breve, sin detener el recorrido ni el cronómetro.
+function drawRepairDrone(){
+ if(!repairFlash||mode!=='play'||crash)return;
+ const f=repairFlash,life=Math.max(0,1-f.age/f.duration);
+ const x=TX(pos),ground=groundForCamera(pos),rise=jumpY();
+ const shipY=TY(ground)-rise-155-8*Math.sin(Math.min(1,f.age)*Math.PI);
+ ctx.save();ctx.globalAlpha=Math.min(1,life*3);
+ const dx=Math.max(40,Math.min(W-40,x)),dy=Math.max(112,shipY);
+ ctx.translate(dx,dy);ctx.lineCap='round';ctx.strokeStyle='#fff';ctx.fillStyle='#000';ctx.lineWidth=2.5;
+ ctx.beginPath();ctx.roundRect(-20,-12,40,24,8);ctx.fill();ctx.stroke();
+ ctx.beginPath();ctx.arc(0,0,5,0,Math.PI*2);ctx.stroke();
+ ctx.beginPath();ctx.moveTo(-20,-7);ctx.lineTo(-31,-15);ctx.moveTo(20,-7);ctx.lineTo(31,-15);ctx.moveTo(-39,-16);ctx.lineTo(-24,-16);ctx.moveTo(24,-16);ctx.lineTo(39,-16);ctx.stroke();
+ // cable luminoso de entrega
+ ctx.setLineDash([5,5]);ctx.lineWidth=1.4;
+ ctx.beginPath();ctx.moveTo(0,12);ctx.lineTo(0,Math.min(77,TY(ground)-rise-dy-19));ctx.stroke();ctx.setLineDash([]);
+ ctx.restore();
+ // aviso legible y breve; no es modal ni bloquea acciones
+ ctx.save();ctx.globalAlpha=Math.min(1,life*3);ctx.textAlign='center';ctx.font='800 '+(W<390?10:12)+'px system-ui';
+ const message='REPARACIÓN MEMO · '+(f.piece==='RUEDA'?'RUEDA RECUPERADA':'CASCO RECUPERADO');
+ const tw=ctx.measureText(message).width;
+ const mx=Math.max(tw/2+15,Math.min(W-tw/2-15,x)),my=Math.max(108,Math.min(H-170,dy-42));
+ ctx.fillStyle='#000';ctx.strokeStyle='#fff';ctx.lineWidth=1;
+ ctx.beginPath();ctx.roundRect(mx-tw/2-11,my-17,tw+22,27,7);ctx.fill();ctx.stroke();
+ ctx.fillStyle='#fff';ctx.fillText(message,mx,my+1);ctx.restore();
+}
+
+function skater(){const ground=plot(pos);const groundY=ground===null?groundForCamera(pos):ground;
 const slope=derivative(pos),angle=Math.max(-.65,Math.min(.65,Math.atan2(-slope*sy,pxu)));let x=TX(pos),y=TY(groundY)-jumpY()-8;
 const fall=crash?Math.min(1,crash.age/crash.duration):0;
 if(crash){
@@ -768,6 +933,7 @@ function update(dt){if(mode!=='play'||paused||matchMedia('(orientation: landscap
  if(crash){crash.age+=dt;if(crash.age>=crash.duration)finishCrash();return;}
  impactGrace=Math.max(0,impactGrace-dt);
  if(hitEffect){hitEffect.age+=dt;if(hitEffect.age>=hitEffect.duration)hitEffect=null;}
+ if(repairFlash){repairFlash.age+=dt;if(repairFlash.age>=repairFlash.duration)repairFlash=null;}
  // MSG-15c: respuesta ágil; tope de 4.00× solicitado.
  if(speedInput.accelerate&&!speedInput.brake)speedSetting=Math.min(4.0,speedSetting+dt*2.4);
  else if(speedInput.brake&&!speedInput.accelerate)speedSetting=Math.max(.65,speedSetting-dt*.95);
@@ -786,6 +952,9 @@ function update(dt){if(mode!=='play'||paused||matchMedia('(orientation: landscap
  pos+=(skateLap===2?-1:1)*spd*dt;elapsed+=dt;if(challengeMode==='tiempo'){timeLeft=Math.max(0,CHALLENGE_TIME-elapsed);if(timeLeft<=0){show('¡TIEMPO AGOTADO!','Se terminó el tiempo del contrarreloj. Puedes volver a intentarlo o practicar en modo libre.','ELEGIR MODO',()=>showIntro());return;}}
 // Durante un hueco, conservar el salto hasta alcanzar la siguiente rama; no dibujar una rampa ficticia.
 let i=segAt(Math.max(beginning,Math.min(finish,pos))),s=S[i],inGap=plot(pos)===null;
+// Cada cinco funciones, el dron entrega una sola pieza si hace falta.
+// Los cambios de función por sí mismos no restauran el equipamiento.
+processRepairStations(old,pos);
 if(inGap){if(!gapFlight&&jumpAge<0){fail('Caíste en un tramo sin dominio: salta antes del hueco.');return;}gapFlight=true;}
 else if(gapFlight){gapFlight=false;jumpAge=-1;}
 if(jumpAge>=0){jumpAge+=dt;if(jumpAge>=jumpDur){if(gapFlight)jumpAge=jumpDur*.5;else jumpAge=-1;}}
@@ -808,7 +977,7 @@ for(let j=Math.max(0,segAt(old)-1);j<=Math.min(S.length-1,i+1);j++){
  }
 }
 if((skateLap===1&&pos>=finish)||(skateLap===2&&pos<=beginning)){pos=skateLap===1?finish:beginning;win();return;}updateHUD();}
-function loop(now){let dt=Math.min(.045,Math.max(0,(now-last)/1000));last=now;stepScarlyCountdown(dt);update(dt);musicTick();if(!crash)camera();bg();track();skater();if(lapTurnFade>0){lapTurnFade=Math.max(0,lapTurnFade-dt);ctx.fillStyle='rgba(0,0,0,'+(lapTurnFade/1.35*.96)+')';ctx.fillRect(0,0,W,H);}if(paused&&mode==='play'){ctx.fillStyle='#001126b5';ctx.fillRect(0,0,W,H);ctx.fillStyle='#fff';ctx.font='bold 30px system-ui';ctx.textAlign='center';ctx.fillText('EN PAUSA',W*.5,H*.5);}requestAnimationFrame(loop);}updateHUD();camera();requestAnimationFrame(loop);
+function loop(now){let dt=Math.min(.045,Math.max(0,(now-last)/1000));last=now;stepScarlyCountdown(dt);update(dt);musicTick();if(!crash)camera();bg();track();skater();drawRepairDrone();if(lapTurnFade>0){lapTurnFade=Math.max(0,lapTurnFade-dt);ctx.fillStyle='rgba(0,0,0,'+(lapTurnFade/1.35*.96)+')';ctx.fillRect(0,0,W,H);}if(paused&&mode==='play'){ctx.fillStyle='#001126b5';ctx.fillRect(0,0,W,H);ctx.fillStyle='#fff';ctx.font='bold 30px system-ui';ctx.textAlign='center';ctx.fillText('EN PAUSA',W*.5,H*.5);}requestAnimationFrame(loop);}updateHUD();camera();requestAnimationFrame(loop);
 })();
 </script><script>
 /* MSG-10a: acceso promocional al selector de modos, sin alterar el motor */
